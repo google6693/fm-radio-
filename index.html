@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FM Radio" />
+  <meta name="application-name" content="FM Radio" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>FM Radio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function(err) {
+        console.error('SW registration failed:', err);
+      });
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, select {
+      user-select: text;
+    }
+    button {
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+    button svg, button span {
+      pointer-events: none;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0e14;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    input[type="range"].radio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+    input[type="range"].radio-slider::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    input[type="range"].radio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 34px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border: 2px solid #fef3c7;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+      margin-top: -13px;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .pulse-ring {
+      animation: pulseRing 1.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    .glass-panel {
+      background: rgba(20, 25, 35, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- Toast Notification Pill -->
+  <div id="toastBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 px-4 py-2 rounded-full bg-slate-800/95 border border-slate-700 text-xs font-medium text-amber-300 shadow-xl whitespace-nowrap">
+    Ready
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: NATIVE FM RADIO TUNER INTERFACE (LIVE STREAMS + STATIC)       -->
+  <!-- ===================================================================== -->
+  <main id="radioView" class="w-full max-w-md glass-panel rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4 transition-all duration-300">
+    <!-- Top App Header -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="8" width="18" height="12" rx="3" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8l10-4M8 14h2m4 0h3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-slate-100 leading-none">FM Radio</h1>
+          <span class="text-[11px] text-slate-400 font-medium">87.5 – 108.0 MHz • Band II</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="sleepTimerBtn" type="button" class="px-2.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-mono-tech font-semibold text-slate-300 active:scale-95 transition" title="Sleep Timer">
+          SLEEP: OFF
+        </button>
+
+        <!-- STEREO / MONO Badge (Secret trigger at 107.7 MHz) -->
+        <button id="secretTriggerBadge" type="button" class="px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-emerald-400 tracking-wider active:scale-95 transition">
+          <span id="stereoDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="stereoModeText">STEREO</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Digital Frequency & RDS Display -->
+    <div class="relative rounded-2xl bg-[#090c12] border border-slate-800/90 p-5 flex flex-col items-center justify-center overflow-hidden shadow-inner">
+      <div class="w-full flex items-center justify-between text-[10px] font-mono-tech text-slate-500 mb-1.5">
+        <span>87.5 MHz</span>
+        <span id="stationNameDisplay" class="text-amber-400 font-semibold uppercase tracking-widest">RADIO MIRCHI 98.3</span>
+        <button id="favStationBtn" type="button" class="p-1 -mr-1 text-amber-400 hover:scale-110 active:scale-95 transition" title="Favorite Station">
+          <svg id="favStarIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex items-baseline gap-2 my-1">
+        <span id="freqDisplay" class="text-5xl sm:text-6xl font-mono-tech font-extrabold tracking-tight text-slate-100">98.3</span>
+        <span class="text-sm font-mono-tech font-bold text-amber-400">MHz</span>
+      </div>
+
+      <div id="stationTagline" class="text-[11px] text-slate-400 font-medium mt-0.5 text-center truncate max-w-full">
+        Global &amp; Desi Fusion • 24/7 Live Stream
+      </div>
+
+      <!-- Analog Dial Scale Ruler -->
+      <div class="relative w-full mt-4 pt-3 border-t border-slate-800/80 h-8 flex items-end justify-between gap-1 overflow-hidden">
+        <div class="absolute left-1/2 -translate-x-1/2 top-2 bottom-0 w-0.5 bg-amber-500 shadow-[0_0_8px_#f59e0b] z-10 pointer-events-none"></div>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-4 bg-slate-600 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-4 bg-slate-600 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-4 bg-slate-600 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+      </div>
+
+      <!-- Signal Strength & Live Audio Status Indicator -->
+      <div class="w-full flex items-center justify-between mt-3 text-[10px] font-mono-tech text-slate-500">
+        <div class="flex items-end gap-1" title="Signal Strength">
+          <span class="w-1 h-1.5 bg-emerald-400 rounded-sm"></span>
+          <span class="w-1 h-2.5 bg-emerald-400 rounded-sm"></span>
+          <span class="w-1 h-3.5 bg-emerald-400 rounded-sm"></span>
+          <span id="sigBar4" class="w-1 h-4.5 bg-emerald-400 rounded-sm"></span>
+          <span id="signalText" class="ml-1 text-slate-400">RSSI 98%</span>
+        </div>
+        <span id="audioStatusLabel" class="text-slate-400">STANDBY</span>
+      </div>
+    </div>
+
+    <!-- Quick Preset Station Chips -->
+    <div class="grid grid-cols-5 gap-1.5">
+      <button type="button" data-freq="91.1" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
+        <span class="text-xs font-mono-tech font-semibold text-slate-300">91.1</span>
+        <span class="text-[9px] text-slate-500 truncate max-w-full">CITY</span>
+      </button>
+      <button type="button" data-freq="93.5" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
+        <span class="text-xs font-mono-tech font-semibold text-slate-300">93.5</span>
+        <span class="text-[9px] text-slate-500 truncate max-w-full">RED FM</span>
+      </button>
+      <button type="button" data-freq="98.3" class="preset-btn py-2 px-1 rounded-xl bg-amber-500/20 border border-amber-500/50 flex flex-col items-center gap-0.5 transition">
+        <span class="text-xs font-mono-tech font-bold text-amber-300">98.3</span>
+        <span class="text-[9px] text-amber-400/80 truncate max-w-full">MIRCHI</span>
+      </button>
+      <button type="button" data-freq="101.9" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
+        <span class="text-xs font-mono-tech font-semibold text-slate-300">101.9</span>
+        <span class="text-[9px] text-slate-500 truncate max-w-full">AIR</span>
+      </button>
+      <button type="button" data-freq="104.0" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
+        <span class="text-xs font-mono-tech font-semibold text-slate-300">104.0</span>
+        <span class="text-[9px] text-slate-500 truncate max-w-full">FEVER</span>
+      </button>
+    </div>
+
+    <!-- Fine Tune Slider -->
+    <div class="flex flex-col gap-2.5 bg-slate-900/60 p-4 rounded-2xl border border-slate-800/80">
+      <div class="flex items-center justify-between text-xs text-slate-400">
+        <span>Fine Tune Dial</span>
+        <span class="font-mono-tech text-[11px] text-slate-500">STEP 0.1 MHz</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="stepDownBtn" type="button" aria-label="Decrease frequency" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-lg font-bold text-slate-200 transition">−</button>
+        <input id="freqSlider" type="range" min="87.5" max="108.0" step="0.1" value="98.3" class="radio-slider flex-1" />
+        <button id="stepUpBtn" type="button" aria-label="Increase frequency" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-lg font-bold text-slate-200 transition">+</button>
+      </div>
+    </div>
+
+    <!-- Local FM Station Directory -->
+    <div class="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3">
+      <div class="flex items-center justify-between px-1 mb-2">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Available Live Channels</span>
+        <span class="text-[10px] font-mono-tech text-slate-500">8 STATIONS</span>
+      </div>
+      <div id="stationListContainer" class="max-h-28 overflow-y-auto space-y-1 pr-1"></div>
+    </div>
+
+    <!-- Bottom Radio Transport Bar -->
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <button id="seekPrevBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition" title="Seek Previous Station">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+        </svg>
+      </button>
+
+      <button id="toggleStaticBtn" type="button" class="flex-1 h-12 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 active:scale-[0.98] transition">
+        <svg id="playIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <span id="powerBtnLabel">Turn Radio On</span>
+      </button>
+
+      <button id="seekNextBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition" title="Seek Next Station">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+        </svg>
+      </button>
+
+      <button id="speakerToggleBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition" title="Mute / Unmute Output">
+        <svg id="speakerIcon" class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: SONG REQUEST / KARAOKE STUDIO DISGUISE VIEW                   -->
+  <!-- ===================================================================== -->
+  <section id="secretView" class="hidden w-full max-w-md glass-panel rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col gap-4">
+
+    <!-- Top Header Bar: Red / Amber / Green Dot + Disconnect + Exit -->
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="connectionDot" class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)] shrink-0 transition-all duration-300"></span>
+        <span id="headerStatusLabel" class="text-[11px] font-mono-tech font-bold tracking-wider text-rose-400 uppercase truncate">NO TRACK LINKED</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="quickDisconnectBtn" type="button" class="hidden px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-semibold active:scale-95 transition">
+          Disconnect
+        </button>
+
+        <button id="panicLockBtn" type="button" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-semibold active:scale-95 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>Radio</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SUB-PANEL 1: SONG REQUEST SETUP                                     -->
+    <!-- =================================================================== -->
+    <div id="connectDevicesCard" class="space-y-4 py-1">
+      <div class="text-center space-y-1">
+        <h2 class="text-base font-bold text-slate-100">Song Name</h2>
+        <p class="text-xs text-slate-400">Dedicate or sing a song live on 107.7 FM</p>
+      </div>
+
+      <!-- Mode Selector Tabs -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950 border border-slate-800">
+        <button id="tabReceiverSetup" type="button" class="py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">
+          Song Queue
+        </button>
+        <button id="tabSenderSetup" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
+          Sing Live
+        </button>
+      </div>
+
+      <!-- Option A: Listener / Song Queue Mode -->
+      <div id="optionReceiverBox" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-slate-400">Track Request Code</span>
+            <button id="regenCodeBtn" type="button" class="text-[11px] font-semibold text-amber-400 hover:text-amber-300">
+              New Code
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <div id="generatedPairingCode" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono-tech text-lg font-extrabold tracking-widest text-amber-300 text-center select-all">
+              FM-4829
+            </div>
+            <button id="copyCodeBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 active:scale-95 transition">
+              Copy
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">Start Song Queue first, then enter this Track Code to sing.</p>
+        </div>
+
+        <button id="saveReceiverSetupBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
+          Open Song Queue
+        </button>
+      </div>
+
+      <!-- Option B: Singer / Caller Mode -->
+      <div id="optionSenderBox" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+        <div class="space-y-1">
+          <label for="inputSenderCode" class="block text-[11px] font-medium text-slate-400">Enter Track Request Code</label>
+          <input id="inputSenderCode" type="text" maxlength="10" placeholder="FM-XXXX" class="w-full px-3.5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-center text-lg font-mono-tech font-bold uppercase tracking-widest text-amber-300 focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <button id="connectSenderDeviceBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
+          Link Song Request
+        </button>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SUB-PANEL 2: SENDER VIEW (HOLD TO SING -> AUTO-DELIVERS ON RELEASE) -->
+    <!-- =================================================================== -->
+    <div id="senderView" class="hidden flex flex-col items-center justify-center py-4 gap-4">
+
+      <!-- Shown ONLY before initial pairing succeeds -->
+      <div id="senderUnpairedBox" class="w-full bg-slate-950/90 border border-rose-500/30 rounded-2xl p-5 text-center space-y-4">
+        <div class="w-12 h-12 mx-auto rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div class="space-y-1">
+          <h3 class="text-sm font-bold text-slate-100">No Song Linked</h3>
+          <p class="text-xs text-slate-400">Enter a Track Request Code to unlock Start Singing.</p>
+        </div>
+        <button id="senderGoSetupBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
+          Enter Track Code
+        </button>
+      </div>
+
+      <!-- Shown ALWAYS once paired — release delivers immediately without any Send button -->
+      <div id="senderConnectedBox" class="hidden flex flex-col items-center justify-center py-4 gap-6 w-full">
+        <div class="h-6 flex items-center justify-center">
+          <span id="senderStatusText" class="text-xs font-mono-tech tracking-wider text-slate-400 uppercase">Hold to sing • Release to send</span>
+        </div>
+
+        <div class="relative my-2 flex items-center justify-center">
+          <div id="pttPulseRing" class="hidden absolute inset-0 rounded-full bg-amber-500/30 pulse-ring pointer-events-none"></div>
+          <button id="pttSpeakBtn" type="button" class="relative z-10 w-44 h-44 rounded-full bg-gradient-to-b from-slate-800 to-slate-900 border-4 border-amber-500/75 shadow-[0_0_35px_rgba(245,158,11,0.22)] flex flex-col items-center justify-center gap-2.5 active:scale-95 transition select-none touch-none">
+            <svg class="w-12 h-12 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+            </svg>
+            <span id="pttLabel" class="text-xs font-bold tracking-widest text-amber-300 uppercase">START SINGING</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-[11px] text-slate-500 text-center">
+          <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
+          </svg>
+          <span id="senderModeHint">107.7 FM Studio • Auto-delivers on release</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SUB-PANEL 3: SONG QUEUE / RECEIVER INBOX VIEW                       -->
+    <!-- =================================================================== -->
+    <div id="receiverView" class="hidden flex flex-col gap-3">
+      <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-2xl px-3.5 py-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] uppercase text-slate-500 font-semibold">Track ID</span>
+          <span id="receiverActiveCodeDisplay" class="font-mono-tech text-xs font-bold text-amber-300 tracking-wider">FM-0000</span>
+          <button id="receiverCopyCodeBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">
+            Copy
+          </button>
+        </div>
+        <button id="receiverNewCodeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-amber-300 transition">
+          New ID
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-slate-200">Song Name</h3>
+          <p id="receiverSubtext" class="text-[11px] text-slate-400">Syncing requested tracks...</p>
+        </div>
+        <button id="clearAllBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/40 text-[11px] font-medium text-slate-300 hover:text-rose-300 transition">
+          Clear All
+        </button>
+      </div>
+
+      <div id="messagesList" class="max-h-72 overflow-y-auto space-y-2.5 pr-1">
+        <div class="text-center py-10 text-xs text-slate-500">
+          Waiting for requested songs...
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (BINARY ATTACHMENT UPLOAD -> ZERO 4KB LIMIT)        -->
+  <!-- ===================================================================== -->
+  <script>
+    // --- 1. STORAGE & CLOUD CHANNEL CONSTANTS ---
+    const DEVICE_BINDING_KEY = 'fm_radio_async_binding_v4';
+    const FAVORITES_KEY = 'fm_radio_favorites_v1';
+    const INBOX_STORAGE_KEY = 'fm_radio_async_inbox_v4';
+    const SEEN_IDS_KEY = 'fm_radio_async_seen_v4';
+    const UNLOCK_FREQ = 107.7;
+    const RELAY_BASE = 'https://ntfy.sh';
+
+    let boundRole = null;       // null | 'receiver' | 'sender'
+    let channelCode = '';       // e.g. 'FM-4829'
+    let channelTopic = '';      // SHA-256 derived topic
+    let isPaired = false;       // True once paired; stays true until Disconnect
+    let isReceiverOnline = false;
+    let draftPairingCode = '';
+
+    let pollTimerId = null;
+    let heartbeatTimerId = null;
+    let lastReceiverHeartbeat = 0;
+
+    // --- 2. RADIO STATE ---
+    let currentFreq = 98.3;
+    let isStereoMode = true;
+    let isMuted = false;
+    let sleepMinutes = 0;
+    let sleepTimeoutId = null;
+    let favorites = new Set(['98.3', '93.5', '101.9']);
+    try {
+      const savedFavs = JSON.parse(localStorage.getItem(FAVORITES_KEY));
+      if (Array.isArray(savedFavs)) favorites = new Set(savedFavs);
+    } catch (e) {}
+
+    let isRadioOn = false;
+    let activeStreamFreq = '';
+    let activeStreamAttempt = 0;
+    const streamAudio = new Audio();
+    streamAudio.preload = 'none';
+
+    let audioCtx = null;
+    let staticNode = null;
+    let staticGain = null;
+
+    // --- 3. DOM ELEMENTS ---
+    const toastBanner = document.getElementById('toastBanner');
+    const radioView = document.getElementById('radioView');
+    const secretView = document.getElementById('secretView');
+    const sleepTimerBtn = document.getElementById('sleepTimerBtn');
+    const secretTriggerBadge = document.getElementById('secretTriggerBadge');
+    const stereoDot = document.getElementById('stereoDot');
+    const stereoModeText = document.getElementById('stereoModeText');
+    const freqDisplay = document.getElementById('freqDisplay');
+    const stationNameDisplay = document.getElementById('stationNameDisplay');
+    const stationTagline = document.getElementById('stationTagline');
+    const favStationBtn = document.getElementById('favStationBtn');
+    const favStarIcon = document.getElementById('favStarIcon');
+    const signalText = document.getElementById('signalText');
+    const sigBar4 = document.getElementById('sigBar4');
+    const audioStatusLabel = document.getElementById('audioStatusLabel');
+    const freqSlider = document.getElementById('freqSlider');
+    const stepDownBtn = document.getElementById('stepDownBtn');
+    const stepUpBtn = document.getElementById('stepUpBtn');
+    const seekPrevBtn = document.getElementById('seekPrevBtn');
+    const seekNextBtn = document.getElementById('seekNextBtn');
+    const toggleStaticBtn = document.getElementById('toggleStaticBtn');
+    const speakerToggleBtn = document.getElementById('speakerToggleBtn');
+    const speakerIcon = document.getElementById('speakerIcon');
+    const powerBtnLabel = document.getElementById('powerBtnLabel');
+    const playIcon = document.getElementById('playIcon');
+    const presetBtns = document.querySelectorAll('.preset-btn');
+    const stationListContainer = document.getElementById('stationListContainer');
+
+    const connectionDot = document.getElementById('connectionDot');
+    const headerStatusLabel = document.getElementById('headerStatusLabel');
+    const quickDisconnectBtn = document.getElementById('quickDisconnectBtn');
+    const panicLockBtn = document.getElementById('panicLockBtn');
+
+    // Setup Card
+    const connectDevicesCard = document.getElementById('connectDevicesCard');
+    const tabReceiverSetup = document.getElementById('tabReceiverSetup');
+    const tabSenderSetup = document.getElementById('tabSenderSetup');
+    const optionReceiverBox = document.getElementById('optionReceiverBox');
+    const optionSenderBox = document.getElementById('optionSenderBox');
+    const regenCodeBtn = document.getElementById('regenCodeBtn');
+    const generatedPairingCode = document.getElementById('generatedPairingCode');
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    const saveReceiverSetupBtn = document.getElementById('saveReceiverSetupBtn');
+    const inputSenderCode = document.getElementById('inputSenderCode');
+    const connectSenderDeviceBtn = document.getElementById('connectSenderDeviceBtn');
+
+    // Sender View
+    const senderView = document.getElementById('senderView');
+    const senderUnpairedBox = document.getElementById('senderUnpairedBox');
+    const senderGoSetupBtn = document.getElementById('senderGoSetupBtn');
+    const senderConnectedBox = document.getElementById('senderConnectedBox');
+    const senderStatusText = document.getElementById('senderStatusText');
+    const senderModeHint = document.getElementById('senderModeHint');
+    const pttSpeakBtn = document.getElementById('pttSpeakBtn');
+    const pttPulseRing = document.getElementById('pttPulseRing');
+    const pttLabel = document.getElementById('pttLabel');
+
+    // Receiver View
+    const receiverView = document.getElementById('receiverView');
+    const receiverActiveCodeDisplay = document.getElementById('receiverActiveCodeDisplay');
+    const receiverCopyCodeBtn = document.getElementById('receiverCopyCodeBtn');
+    const receiverNewCodeBtn = document.getElementById('receiverNewCodeBtn');
+    const receiverSubtext = document.getElementById('receiverSubtext');
+    const messagesList = document.getElementById('messagesList');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    // --- 4. UTILITIES ---
+    let toastTimer = null;
+    function showToast(msg) {
+      toastBanner.textContent = msg;
+      toastBanner.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastBanner.classList.add('opacity-0'), 2200);
+    }
+
+    function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + text)).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const temp = document.createElement('input');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      temp.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Copied: ' + text);
+      } catch (e) {
+        showToast('Code: ' + text);
+      }
+      document.body.removeChild(temp);
+    }
+
+    function generatePairingCode() {
+      const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const bytes = new Uint32Array(4);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * chars.length);
+      }
+      let out = '';
+      for (let i = 0; i < 4; i++) out += chars[bytes[i] % chars.length];
+      return 'FM-' + out;
+    }
+
+    async function deriveTopicFromCode(code) {
+      const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (window.crypto && window.crypto.subtle) {
+        const buf = new TextEncoder().encode('fm_private_relay_v4_' + clean);
+        const digest = await crypto.subtle.digest('SHA-256', buf);
+        const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        return 'fmr_' + hex.slice(0, 28);
+      }
+      return 'fmr_topic_' + clean.toLowerCase();
+    }
+
+    function loadBinding() {
+      try {
+        const raw = localStorage.getItem(DEVICE_BINDING_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && (data.role === 'receiver' || data.role === 'sender') && data.code && data.topic) {
+          boundRole = data.role;
+          channelCode = data.code;
+          channelTopic = data.topic;
+          isPaired = Boolean(data.paired);
+        }
+      } catch (e) {}
+    }
+
+    function saveBinding() {
+      try {
+        if (!boundRole || !channelCode || !channelTopic) {
+          localStorage.removeItem(DEVICE_BINDING_KEY);
+          return;
+        }
+        localStorage.setItem(DEVICE_BINDING_KEY, JSON.stringify({
+          role: boundRole,
+          code: channelCode,
+          topic: channelTopic,
+          paired: isPaired
+        }));
+      } catch (e) {}
+    }
+
+    function wipeSenderTraces() {
+      try { sessionStorage.clear(); } catch (e) {}
+    }
+
+    // --- 5. STATUS INDICATOR & PERSISTENT OFFLINE/ONLINE ACCESS ---
+    function refreshConnectionUI() {
+      if (!boundRole || !isPaired) {
+        connectionDot.className = 'w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)] shrink-0 transition-all duration-300';
+        headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-rose-400 uppercase truncate';
+        headerStatusLabel.textContent = 'NO TRACK LINKED';
+        quickDisconnectBtn.classList.add('hidden');
+
+        if (boundRole === 'sender') {
+          purgeRecordingState();
+          senderConnectedBox.classList.add('hidden');
+          senderUnpairedBox.classList.remove('hidden');
+        }
+        return;
+      }
+
+      quickDisconnectBtn.classList.remove('hidden');
+
+      if (boundRole === 'sender') {
+        senderUnpairedBox.classList.add('hidden');
+        senderConnectedBox.classList.remove('hidden');
+
+        if (isReceiverOnline) {
+          connectionDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0 transition-all duration-300';
+          headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-emerald-400 uppercase truncate';
+          headerStatusLabel.textContent = 'STUDIO LIVE • ON AIR';
+          senderModeHint.textContent = '107.7 FM Studio live • Instant delivery on release';
+        } else {
+          connectionDot.className = 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.85)] shrink-0 transition-all duration-300';
+          headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-amber-300 uppercase truncate';
+          headerStatusLabel.textContent = 'TRACK LINKED • READY';
+          senderModeHint.textContent = 'Listener offline • Auto-delivers when opened';
+        }
+      } else if (boundRole === 'receiver') {
+        connectionDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0 transition-all duration-300';
+        headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-emerald-400 uppercase truncate';
+        headerStatusLabel.textContent = 'SONG QUEUE • ACTIVE';
+        receiverSubtext.textContent = '107.7 FM Dedicated Songs';
+      }
+    }
+
+    // --- 6. CLOUD RELAY ENGINE (BINARY ATTACHMENT UPLOAD FOR AUDIO + JSON HEARTBEAT) ---
+    async function publishRelayEvent(topic, payloadObj) {
+      const response = await fetch(RELAY_BASE + '/' + encodeURIComponent(topic), {
+        method: 'POST',
+        body: JSON.stringify(payloadObj)
+      });
+      if (!response.ok) {
+        throw new Error('Relay HTTP ' + response.status);
+      }
+    }
+
+    async function uploadBinaryAudioClip(topic, blob, durationSec, createdAtMs) {
+      const ext = (blob.type && blob.type.includes('mp4')) ? 'm4a' : (blob.type && blob.type.includes('ogg')) ? 'ogg' : 'webm';
+      const safeFilename = 'song_' + durationSec + 's_' + createdAtMs + '.' + ext;
+      const response = await fetch(RELAY_BASE + '/' + encodeURIComponent(topic), {
+        method: 'PUT',
+        headers: {
+          'Filename': safeFilename,
+          'Title': 'Song Clip (' + durationSec + 's)'
+        },
+        body: blob
+      });
+      if (!response.ok) {
+        throw new Error('Upload HTTP ' + response.status);
+      }
+    }
+
+    async function fetchRelayRawLines(topic, sinceParam = 'all') {
+      const url = RELAY_BASE + '/' + encodeURIComponent(topic) + '/json?poll=1&since=' + encodeURIComponent(sinceParam);
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) return [];
+      const text = await response.text();
+      if (!text.trim()) return [];
+      const items = [];
+      const lines = text.trim().split('\n');
+      for (const line of lines) {
+        try {
+          const outer = JSON.parse(line);
+          if (outer && outer.event === 'message') {
+            items.push(outer);
+          }
+        } catch (e) {}
+      }
+      return items;
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function stopRelayLoops() {
+      clearInterval(pollTimerId);
+      pollTimerId = null;
+      clearInterval(heartbeatTimerId);
+      heartbeatTimerId = null;
+    }
+
+    function startReceiverSyncLoop() {
+      stopRelayLoops();
+      if (boundRole !== 'receiver' || !channelTopic) return;
+
+      const sendHeartbeat = () => {
+        if (boundRole === 'receiver' && !secretView.classList.contains('hidden')) {
+          publishRelayEvent(channelTopic, {
+            type: 'RECEIVER_READY',
+            ts: Date.now()
+          }).catch(() => {});
+        }
+      };
+
+      const pollInbox = async () => {
+        if (boundRole !== 'receiver' || !channelTopic) return;
+        try {
+          const outerEvents = await fetchRelayRawLines(channelTopic, 'all');
+          const seen = getSeenIds();
+          let addedCount = 0;
+
+          for (const outer of outerEvents) {
+            if (outer.attachment && outer.attachment.url && outer.id && !seen.has(outer.id)) {
+              seen.add(outer.id);
+              try {
+                const audioRes = await fetch(outer.attachment.url);
+                if (audioRes.ok) {
+                  const audioBlob = await audioRes.blob();
+                  const dataUrl = await blobToDataUrl(audioBlob);
+                  const durMatch = (outer.attachment.name || '').match(/song_(\d+)s_/);
+                  const durSec = durMatch ? parseInt(durMatch[1], 10) : 1;
+                  saveIncomingItemToInbox({
+                    id: outer.id,
+                    kind: 'audio',
+                    audioData: dataUrl,
+                    mimeType: audioBlob.type || 'audio/webm',
+                    duration: durSec || 1,
+                    createdAt: outer.time ? outer.time * 1000 : Date.now()
+                  }, false);
+                  addedCount++;
+                }
+              } catch (dlErr) {
+                seen.delete(outer.id);
+              }
+              continue;
+            }
+
+            if (outer.message) {
+              try {
+                const inner = JSON.parse(outer.message);
+                if (inner && inner.type === 'VOICE_CLIP' && inner.clipId && inner.audioData && !seen.has(inner.clipId)) {
+                  seen.add(inner.clipId);
+                  saveIncomingItemToInbox({
+                    id: inner.clipId,
+                    kind: 'audio',
+                    audioData: inner.audioData,
+                    mimeType: inner.mimeType || 'audio/webm',
+                    duration: inner.duration || 1,
+                    createdAt: inner.createdAt || Date.now()
+                  }, false);
+                  addedCount++;
+                }
+              } catch (parseErr) {}
+            }
+          }
+
+          if (addedCount > 0) {
+            saveSeenIds(seen);
+            renderInboxFromStorage();
+            showToast(addedCount === 1 ? 'New song clip received' : addedCount + ' new song clips');
+          }
+        } catch (e) {}
+      };
+
+      sendHeartbeat();
+      pollInbox();
+      heartbeatTimerId = setInterval(sendHeartbeat, 12000);
+      pollTimerId = setInterval(pollInbox, 2500);
+    }
+
+    function startSenderPresenceCheck() {
+      stopRelayLoops();
+      if (boundRole !== 'sender' || !channelTopic) return;
+
+      const checkReceiverStatus = async () => {
+        if (boundRole !== 'sender' || !channelTopic) return;
+        try {
+          const outerEvents = await fetchRelayRawLines(channelTopic, '2m');
+          let latestTs = 0;
+          for (const outer of outerEvents) {
+            if (!outer.message) continue;
+            try {
+              const inner = JSON.parse(outer.message);
+              if (inner && inner.type === 'RECEIVER_READY' && inner.ts > latestTs) {
+                latestTs = inner.ts;
+              }
+            } catch (e) {}
+          }
+          if (latestTs > 0) {
+            lastReceiverHeartbeat = latestTs;
+          }
+          isReceiverOnline = (Date.now() - lastReceiverHeartbeat) < 35000;
+          refreshConnectionUI();
+        } catch (e) {}
+      };
+
+      checkReceiverStatus();
+      pollTimerId = setInterval(checkReceiverStatus, 6000);
+    }
+
+    quickDisconnectBtn.addEventListener('click', () => {
+      stopRelayLoops();
+      purgeRecordingState();
+      if (boundRole === 'sender') {
+        wipeSenderTraces();
+      }
+      boundRole = null;
+      channelCode = '';
+      channelTopic = '';
+      isPaired = false;
+      isReceiverOnline = false;
+      lastReceiverHeartbeat = 0;
+      saveBinding();
+      openSecretView();
+      showToast('Disconnected');
+    });
+
+    // --- 7. 24/7 LIVE FM STREAMS ---
+    const STATIONS = {
+      '91.1': {
+        name: 'RADIO CITY 91.1',
+        tagline: 'Eclectic Hits & Beats • 24/7 Live Stream',
+        rssi: '94%',
+        streams: [
+          'https://stream.radioparadise.com/mp3-128',
+          'https://stream.nightride.fm/chillsynth.mp3'
+        ]
+      },
+      '93.5': {
+        name: 'RED FM 93.5',
+        tagline: 'Upbeat Synth & Modern Hits • 24/7 Live',
+        rssi: '97%',
+        streams: [
+          'https://stream.nightride.fm/nightride.mp3',
+          'https://stream.radioparadise.com/rock-128'
+        ]
+      },
+      '94.3': {
+        name: 'RADIO ONE 94.3',
+        tagline: 'International Global Mix • 24/7 Live Stream',
+        rssi: '89%',
+        streams: [
+          'https://stream.radioparadise.com/world-etc-128',
+          'https://stream.radioparadise.com/mp3-128'
+        ]
+      },
+      '98.3': {
+        name: 'RADIO MIRCHI 98.3',
+        tagline: 'Global & Desi Fusion • 24/7 Live Stream',
+        rssi: '98%',
+        streams: [
+          'https://stream.radioparadise.com/world-etc-128',
+          'https://stream.nightride.fm/chillsynth.mp3'
+        ]
+      },
+      '101.9': {
+        name: 'AIR RAINBOW 101.9',
+        tagline: 'Mellow Melodies & Vocals • 24/7 Live',
+        rssi: '92%',
+        streams: [
+          'https://stream.radioparadise.com/mellow-128',
+          'https://stream.nightride.fm/chillsynth.mp3'
+        ]
+      },
+      '102.8': {
+        name: 'AIR VIVIDH BHARATI',
+        tagline: 'Chill Classics & Acoustic • 24/7 Live',
+        rssi: '88%',
+        streams: [
+          'https://stream.nightride.fm/chillsynth.mp3',
+          'https://stream.radioparadise.com/mellow-128'
+        ]
+      },
+      '104.0': {
+        name: 'FEVER 104 FM',
+        tagline: 'Upbeat Rock & Energy • 24/7 Live Stream',
+        rssi: '95%',
+        streams: [
+          'https://stream.radioparadise.com/rock-128',
+          'https://stream.nightride.fm/nightride.mp3'
+        ]
+      },
+      '106.4': {
+        name: 'MAGIC FM 106.4',
+        tagline: 'Night Drive & Retro Classics • 24/7 Live',
+        rssi: '91%',
+        streams: [
+          'https://stream.nightride.fm/horrorsynth.mp3',
+          'https://stream.radioparadise.com/mellow-128'
+        ]
+      }
+    };
+    const STATION_FREQS = Object.keys(STATIONS).map(Number).sort((a, b) => a - b);
+
+    function ensureStaticOscillator() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      if (!staticNode) {
+        const bufferSize = audioCtx.sampleRate * 2;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = Math.random() * 2 - 1;
+        }
+
+        staticNode = audioCtx.createBufferSource();
+        staticNode.buffer = noiseBuffer;
+        staticNode.loop = true;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1100;
+        filter.Q.value = 0.8;
+
+        staticGain = audioCtx.createGain();
+        staticGain.gain.value = 0.0;
+
+        staticNode.connect(filter);
+        filter.connect(staticGain);
+        staticGain.connect(audioCtx.destination);
+        staticNode.start();
+      }
+    }
+
+    function setStaticLevel(level) {
+      if (!isRadioOn || isMuted) {
+        if (staticGain && audioCtx) staticGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+        return;
+      }
+      try {
+        ensureStaticOscillator();
+        staticGain.gain.setTargetAtTime(level, audioCtx.currentTime, 0.05);
+      } catch (e) {}
+    }
+
+    function playStationUrl(formattedFreq, attemptIndex) {
+      const station = STATIONS[formattedFreq];
+      if (!station || !station.streams || attemptIndex >= station.streams.length) {
+        setStaticLevel(0.045);
+        audioStatusLabel.textContent = 'SIGNAL WEAK';
+        return;
+      }
+      activeStreamFreq = formattedFreq;
+      activeStreamAttempt = attemptIndex;
+      setStaticLevel(0.02);
+      audioStatusLabel.textContent = attemptIndex === 0 ? 'TUNING...' : 'ALT CARRIER...';
+
+      streamAudio.src = station.streams[attemptIndex];
+      const p = streamAudio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (isRadioOn && activeStreamFreq === formattedFreq) {
+            playStationUrl(formattedFreq, attemptIndex + 1);
+          }
+        });
+      }
+    }
+
+    streamAudio.addEventListener('playing', () => {
+      if (!isRadioOn) return;
+      setStaticLevel(0.0);
+      audioStatusLabel.textContent = isMuted ? 'MUTED' : 'LIVE ON AIR';
+    });
+
+    streamAudio.addEventListener('waiting', () => {
+      if (!isRadioOn) return;
+      setStaticLevel(0.015);
+      audioStatusLabel.textContent = 'BUFFERING...';
+    });
+
+    streamAudio.addEventListener('error', () => {
+      if (!isRadioOn) return;
+      const formatted = currentFreq.toFixed(1);
+      const station = STATIONS[formatted];
+      if (station && activeStreamFreq === formatted && activeStreamAttempt + 1 < station.streams.length) {
+        playStationUrl(formatted, activeStreamAttempt + 1);
+      } else {
+        setStaticLevel(0.045);
+        audioStatusLabel.textContent = 'SIGNAL WEAK';
+      }
+    });
+
+    function syncRadioAudio() {
+      streamAudio.muted = isMuted;
+
+      if (!isRadioOn) {
+        try {
+          streamAudio.pause();
+          streamAudio.removeAttribute('src');
+          streamAudio.load();
+        } catch (e) {}
+        activeStreamFreq = '';
+        activeStreamAttempt = 0;
+        if (staticNode) {
+          try { staticNode.stop(); staticNode.disconnect(); } catch (e) {}
+          staticNode = null;
+          staticGain = null;
+        }
+        powerBtnLabel.textContent = 'Turn Radio On';
+        audioStatusLabel.textContent = 'STANDBY';
+        playIcon.innerHTML = '<path d="M8 5v14l11-7z" />';
+        return;
+      }
+
+      powerBtnLabel.textContent = 'Turn Radio Off';
+      playIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" />';
+
+      const formatted = currentFreq.toFixed(1);
+      const station = STATIONS[formatted];
+
+      if (station && station.streams && station.streams.length) {
+        if (activeStreamFreq !== formatted) {
+          playStationUrl(formatted, 0);
+        } else if (streamAudio.paused) {
+          streamAudio.play().catch(() => {});
+        } else {
+          setStaticLevel(0.0);
+          audioStatusLabel.textContent = isMuted ? 'MUTED' : 'LIVE ON AIR';
+        }
+      } else {
+        if (activeStreamFreq !== '') {
+          try {
+            streamAudio.pause();
+            streamAudio.removeAttribute('src');
+            streamAudio.load();
+          } catch (e) {}
+          activeStreamFreq = '';
+          activeStreamAttempt = 0;
+        }
+        setStaticLevel(0.045);
+        audioStatusLabel.textContent = isMuted ? 'MUTED' : 'STATIC NOISE';
+      }
+    }
+
+    function turnRadioOn() {
+      isRadioOn = true;
+      const formatted = currentFreq.toFixed(1);
+      if (STATIONS[formatted]) {
+        playStationUrl(formatted, 0);
+      }
+      syncRadioAudio();
+    }
+
+    function turnRadioOff() {
+      isRadioOn = false;
+      syncRadioAudio();
+    }
+
+    function renderStationDirectory() {
+      stationListContainer.innerHTML = '';
+      STATION_FREQS.forEach(freqNum => {
+        const key = freqNum.toFixed(1);
+        const st = STATIONS[key];
+        const isActive = Math.abs(currentFreq - freqNum) < 0.05;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = isActive
+          ? 'w-full px-2.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between text-left transition'
+          : 'w-full px-2.5 py-2 rounded-xl hover:bg-slate-900 border border-transparent flex items-center justify-between text-left transition';
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="font-mono-tech text-xs font-bold ${isActive ? 'text-amber-300' : 'text-slate-300'}">${key}</span>
+            <span class="text-xs font-medium ${isActive ? 'text-slate-100' : 'text-slate-400'} truncate">${st.name}</span>
+          </div>
+          <span class="text-[10px] font-mono-tech ${isActive ? 'text-amber-400' : 'text-slate-500'} shrink-0">${st.rssi}</span>
+        `;
+        row.addEventListener('click', () => updateFrequency(key));
+        stationListContainer.appendChild(row);
+      });
+    }
+
+    function updateFavoriteIcon(formattedFreq) {
+      if (favorites.has(formattedFreq)) {
+        favStarIcon.setAttribute('fill', 'currentColor');
+        favStationBtn.className = 'p-1 -mr-1 text-amber-400 hover:scale-110 active:scale-95 transition';
+      } else {
+        favStarIcon.setAttribute('fill', 'none');
+        favStarIcon.setAttribute('stroke', 'currentColor');
+        favStarIcon.setAttribute('stroke-width', '2');
+        favStationBtn.className = 'p-1 -mr-1 text-slate-500 hover:text-amber-400 active:scale-95 transition';
+      }
+    }
+
+    function updateFrequency(val) {
+      const clamped = Math.min(108.0, Math.max(87.5, parseFloat(val)));
+      currentFreq = parseFloat(clamped.toFixed(1));
+      const formatted = currentFreq.toFixed(1);
+      freqDisplay.textContent = formatted;
+      freqSlider.value = formatted;
+      updateFavoriteIcon(formatted);
+
+      const station = STATIONS[formatted];
+      if (station) {
+        stationNameDisplay.textContent = station.name;
+        stationTagline.textContent = station.tagline;
+        signalText.textContent = 'RSSI ' + station.rssi;
+        sigBar4.className = 'w-1 h-4.5 bg-emerald-400 rounded-sm';
+      } else {
+        stationNameDisplay.textContent = 'FM BAND II';
+        stationTagline.textContent = 'Untuned Frequency • Analog Static';
+        signalText.textContent = 'RSSI 42%';
+        sigBar4.className = 'w-1 h-4.5 bg-slate-700 rounded-sm';
+      }
+
+      presetBtns.forEach(btn => {
+        const spans = btn.querySelectorAll('span');
+        if (btn.dataset.freq === formatted) {
+          btn.className = 'preset-btn py-2 px-1 rounded-xl bg-amber-500/20 border border-amber-500/50 flex flex-col items-center gap-0.5 transition';
+          if (spans[0]) spans[0].className = 'text-xs font-mono-tech font-bold text-amber-300';
+          if (spans[1]) spans[1].className = 'text-[9px] text-amber-400/80 truncate max-w-full';
+        } else {
+          btn.className = 'preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition';
+          if (spans[0]) spans[0].className = 'text-xs font-mono-tech font-semibold text-slate-300';
+          if (spans[1]) spans[1].className = 'text-[9px] text-slate-500 truncate max-w-full';
+        }
+      });
+
+      renderStationDirectory();
+      if (isRadioOn) {
+        syncRadioAudio();
+      }
+    }
+
+    function seekStation(direction) {
+      if (direction > 0) {
+        const next = STATION_FREQS.find(f => f > currentFreq + 0.01);
+        updateFrequency(next !== undefined ? next : STATION_FREQS[0]);
+      } else {
+        const prevList = STATION_FREQS.filter(f => f < currentFreq - 0.01);
+        updateFrequency(prevList.length ? prevList[prevList.length - 1] : STATION_FREQS[STATION_FREQS.length - 1]);
+      }
+    }
+
+    freqSlider.addEventListener('input', (e) => updateFrequency(e.target.value));
+    stepDownBtn.addEventListener('click', () => updateFrequency(currentFreq - 0.1));
+    stepUpBtn.addEventListener('click', () => updateFrequency(currentFreq + 0.1));
+    seekPrevBtn.addEventListener('click', () => seekStation(-1));
+    seekNextBtn.addEventListener('click', () => seekStation(1));
+    presetBtns.forEach(btn => btn.addEventListener('click', () => updateFrequency(btn.dataset.freq)));
+    toggleStaticBtn.addEventListener('click', () => isRadioOn ? turnRadioOff() : turnRadioOn());
+
+    favStationBtn.addEventListener('click', () => {
+      const key = currentFreq.toFixed(1);
+      if (favorites.has(key)) {
+        favorites.delete(key);
+        showToast('Removed ' + key + ' from Favorites');
+      } else {
+        favorites.add(key);
+        showToast('Saved ' + key + ' to Favorites');
+      }
+      try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites])); } catch (e) {}
+      updateFavoriteIcon(key);
+    });
+
+    sleepTimerBtn.addEventListener('click', () => {
+      const cycle = [0, 15, 30, 60];
+      sleepMinutes = cycle[(cycle.indexOf(sleepMinutes) + 1) % cycle.length];
+      clearTimeout(sleepTimeoutId);
+      if (sleepMinutes === 0) {
+        sleepTimerBtn.textContent = 'SLEEP: OFF';
+        sleepTimerBtn.classList.replace('text-amber-300', 'text-slate-300');
+      } else {
+        sleepTimerBtn.textContent = 'SLEEP: ' + sleepMinutes + 'M';
+        sleepTimerBtn.classList.replace('text-slate-300', 'text-amber-300');
+        sleepTimeoutId = setTimeout(() => {
+          turnRadioOff();
+          sleepMinutes = 0;
+          sleepTimerBtn.textContent = 'SLEEP: OFF';
+          sleepTimerBtn.classList.replace('text-amber-300', 'text-slate-300');
+        }, sleepMinutes * 60000);
+      }
+    });
+
+    speakerToggleBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      if (!isMuted) {
+        speakerIcon.classList.add('text-amber-400');
+        speakerIcon.classList.remove('text-slate-400');
+      } else {
+        speakerIcon.classList.remove('text-amber-400');
+        speakerIcon.classList.add('text-slate-400');
+      }
+      if (isRadioOn) syncRadioAudio();
+    });
+
+    secretTriggerBadge.addEventListener('click', () => {
+      if (Math.abs(currentFreq - UNLOCK_FREQ) < 0.05) {
+        openSecretView();
+      } else {
+        isStereoMode = !isStereoMode;
+        if (isStereoMode) {
+          stereoModeText.textContent = 'STEREO';
+          secretTriggerBadge.classList.replace('text-slate-400', 'text-emerald-400');
+          stereoDot.classList.replace('bg-slate-500', 'bg-emerald-400');
+        } else {
+          stereoModeText.textContent = 'MONO';
+          secretTriggerBadge.classList.replace('text-emerald-400', 'text-slate-400');
+          stereoDot.classList.replace('bg-emerald-400', 'bg-slate-500');
+        }
+      }
+    });
+
+    // --- 8. VIEW ROUTING & AUTO-LOCK ---
+    function hideAllSecretSubPanels() {
+      connectDevicesCard.classList.add('hidden');
+      senderView.classList.add('hidden');
+      receiverView.classList.add('hidden');
+    }
+
+    function openSecretView() {
+      turnRadioOff();
+      radioView.classList.add('hidden');
+      secretView.classList.remove('hidden');
+      hideAllSecretSubPanels();
+
+      if (!boundRole || !channelCode || !isPaired) {
+        refreshConnectionUI();
+        draftPairingCode = generatePairingCode();
+        generatedPairingCode.textContent = draftPairingCode;
+        selectSetupTab('receiver');
+        connectDevicesCard.classList.remove('hidden');
+        return;
+      }
+
+      if (boundRole === 'sender') {
+        senderView.classList.remove('hidden');
+        refreshConnectionUI();
+        startSenderPresenceCheck();
+        return;
+      }
+
+      if (boundRole === 'receiver') {
+        receiverActiveCodeDisplay.textContent = channelCode;
+        receiverView.classList.remove('hidden');
+        refreshConnectionUI();
+        renderInboxFromStorage();
+        startReceiverSyncLoop();
+      }
+    }
+
+    let activeAudioPlayer = null;
+    function lockBackToRadio() {
+      if (activeAudioPlayer) {
+        activeAudioPlayer.pause();
+        activeAudioPlayer.src = '';
+        activeAudioPlayer = null;
+      }
+      stopRelayLoops();
+      purgeRecordingState();
+      if (boundRole === 'sender') {
+        wipeSenderTraces();
+      }
+      hideAllSecretSubPanels();
+      updateFrequency(98.3);
+      secretView.classList.add('hidden');
+      radioView.classList.remove('hidden');
+    }
+
+    panicLockBtn.addEventListener('click', lockBackToRadio);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !secretView.classList.contains('hidden')) {
+        lockBackToRadio();
+      }
+    });
+
+    // --- 9. ONE-TIME SONG REQUEST SETUP ---
+    function selectSetupTab(tab) {
+      if (tab === 'receiver') {
+        tabReceiverSetup.className = 'py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition';
+        tabSenderSetup.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
+        optionReceiverBox.classList.remove('hidden');
+        optionSenderBox.classList.add('hidden');
+      } else {
+        tabSenderSetup.className = 'py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition';
+        tabReceiverSetup.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
+        optionSenderBox.classList.remove('hidden');
+        optionReceiverBox.classList.add('hidden');
+        inputSenderCode.value = '';
+        inputSenderCode.focus();
+      }
+    }
+
+    tabReceiverSetup.addEventListener('click', () => selectSetupTab('receiver'));
+    tabSenderSetup.addEventListener('click', () => selectSetupTab('sender'));
+
+    regenCodeBtn.addEventListener('click', () => {
+      draftPairingCode = generatePairingCode();
+      generatedPairingCode.textContent = draftPairingCode;
+    });
+
+    copyCodeBtn.addEventListener('click', () => copyToClipboard(draftPairingCode));
+    receiverCopyCodeBtn.addEventListener('click', () => copyToClipboard(channelCode));
+
+    saveReceiverSetupBtn.addEventListener('click', async () => {
+      if (!draftPairingCode) return;
+      saveReceiverSetupBtn.disabled = true;
+      saveReceiverSetupBtn.textContent = 'Opening...';
+      try {
+        const topic = await deriveTopicFromCode(draftPairingCode);
+        await publishRelayEvent(topic, { type: 'RECEIVER_READY', ts: Date.now() });
+        boundRole = 'receiver';
+        channelCode = draftPairingCode;
+        channelTopic = topic;
+        isPaired = true;
+        draftPairingCode = '';
+        saveBinding();
+        openSecretView();
+        showToast('Song Queue open');
+      } catch (e) {
+        showToast('Check internet connection');
+      } finally {
+        saveReceiverSetupBtn.disabled = false;
+        saveReceiverSetupBtn.textContent = 'Open Song Queue';
+      }
+    });
+
+    connectSenderDeviceBtn.addEventListener('click', async () => {
+      const code = inputSenderCode.value.trim().toUpperCase();
+      if (code.length < 4) {
+        showToast('Enter valid FM-XXXX Track ID');
+        return;
+      }
+      connectSenderDeviceBtn.disabled = true;
+      connectSenderDeviceBtn.textContent = 'Linking...';
+      try {
+        const topic = await deriveTopicFromCode(code);
+        const outerEvents = await fetchRelayRawLines(topic, 'all');
+        let receiverReadyEvent = null;
+        for (const outer of outerEvents) {
+          if (!outer.message) continue;
+          try {
+            const inner = JSON.parse(outer.message);
+            if (inner && inner.type === 'RECEIVER_READY') {
+              receiverReadyEvent = inner;
+            }
+          } catch (e) {}
+        }
+
+        if (!receiverReadyEvent) {
+          showToast('Track ID not found • Open Song Queue first');
+          return;
+        }
+
+        boundRole = 'sender';
+        channelCode = code;
+        channelTopic = topic;
+        isPaired = true;
+        lastReceiverHeartbeat = receiverReadyEvent.ts || Date.now();
+        isReceiverOnline = (Date.now() - lastReceiverHeartbeat) < 35000;
+        saveBinding();
+        wipeSenderTraces();
+        openSecretView();
+        showToast('Linked • Hold Start Singing & release to send');
+      } catch (e) {
+        showToast('Network error • Try again');
+      } finally {
+        connectSenderDeviceBtn.disabled = false;
+        connectSenderDeviceBtn.textContent = 'Link Song Request';
+      }
+    });
+
+    inputSenderCode.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        connectSenderDeviceBtn.click();
+      }
+    });
+
+    senderGoSetupBtn.addEventListener('click', () => {
+      openSecretView();
+      selectSetupTab('sender');
+    });
+
+    receiverNewCodeBtn.addEventListener('click', async () => {
+      const freshCode = generatePairingCode();
+      try {
+        const freshTopic = await deriveTopicFromCode(freshCode);
+        await publishRelayEvent(freshTopic, { type: 'RECEIVER_READY', ts: Date.now() });
+        channelCode = freshCode;
+        channelTopic = freshTopic;
+        saveBinding();
+        receiverActiveCodeDisplay.textContent = channelCode;
+        startReceiverSyncLoop();
+        showToast('New Track ID: ' + channelCode);
+      } catch (e) {
+        showToast('Unable to generate new ID');
+      }
+    });
+
+    // --- 10. HOLD TO SING -> BINARY ATTACHMENT UPLOAD ON RELEASE ---
+    let mediaRecorder = null;
+    let recordingStream = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let recordStartMs = 0;
+
+    function purgeRecordingState() {
+      isRecording = false;
+      if (recordingStream) {
+        recordingStream.getTracks().forEach(t => t.stop());
+        recordingStream = null;
+      }
+      mediaRecorder = null;
+      if (audioChunks.length) {
+        for (let i = 0; i < audioChunks.length; i++) audioChunks[i] = null;
+        audioChunks.length = 0;
+      }
+      audioChunks = [];
+      pttPulseRing.classList.add('hidden');
+      pttLabel.textContent = 'START SINGING';
+      pttSpeakBtn.classList.remove('border-rose-500', 'shadow-[0_0_35px_rgba(244,63,94,0.4)]');
+    }
+
+    async function startSpeaking(e) {
+      if (e) e.preventDefault();
+      if (isRecording || boundRole !== 'sender' || !isPaired || !channelTopic) return;
+
+      try {
+        recordingStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            sampleRate: 48000,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        audioChunks = [];
+        recordStartMs = Date.now();
+        isRecording = true;
+
+        const mimeTypes = [
+          'audio/webm;codecs=opus',
+          'audio/ogg;codecs=opus',
+          'audio/mp4',
+          'audio/webm'
+        ];
+        const supportedMime = mimeTypes.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) || '';
+
+        mediaRecorder = supportedMime
+          ? new MediaRecorder(recordingStream, { mimeType: supportedMime, audioBitsPerSecond: 24000 })
+          : new MediaRecorder(recordingStream, { audioBitsPerSecond: 24000 });
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          const durationMs = Date.now() - recordStartMs;
+          const duration = Math.max(1, Math.round(durationMs / 1000));
+          const finalMime = mediaRecorder?.mimeType || supportedMime || 'audio/webm';
+          let blob = new Blob(audioChunks, { type: finalMime });
+          purgeRecordingState();
+
+          if (durationMs < 600 || blob.size < 400 || !isPaired || !channelTopic) {
+            blob = null;
+            wipeSenderTraces();
+            senderStatusText.textContent = 'Hold longer to sing';
+            setTimeout(() => { senderStatusText.textContent = 'Hold to sing • Release to send'; }, 1500);
+            return;
+          }
+
+          senderStatusText.textContent = 'Delivering...';
+          senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-amber-400 uppercase';
+
+          try {
+            await uploadBinaryAudioClip(channelTopic, blob, duration, Date.now());
+            blob = null;
+            wipeSenderTraces();
+            senderStatusText.textContent = isReceiverOnline ? 'Delivered to 107.7 FM' : 'Delivered to Queue';
+            senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
+          } catch (err) {
+            blob = null;
+            wipeSenderTraces();
+            senderStatusText.textContent = 'Delivery failed • Check network';
+            senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-rose-400 uppercase';
+          }
+
+          setTimeout(() => {
+            senderStatusText.textContent = 'Hold to sing • Release to send';
+            senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
+          }, 2200);
+        };
+
+        mediaRecorder.start(150);
+        pttPulseRing.classList.remove('hidden');
+        pttLabel.textContent = 'SINGING...';
+        pttSpeakBtn.classList.add('border-rose-500', 'shadow-[0_0_35px_rgba(244,63,94,0.4)]');
+        senderStatusText.textContent = 'Recording • Release to deliver';
+        senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-rose-400 uppercase';
+      } catch (err) {
+        purgeRecordingState();
+        showToast('Microphone permission required');
+      }
+    }
+
+    function stopSpeaking(e) {
+      if (!isRecording || !mediaRecorder) return;
+      if (e && e.cancelable) e.preventDefault();
+      try {
+        if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      } catch (err) {
+        purgeRecordingState();
+      }
+    }
+
+    pttSpeakBtn.addEventListener('pointerdown', startSpeaking);
+    window.addEventListener('pointerup', stopSpeaking);
+    window.addEventListener('pointercancel', stopSpeaking);
+    window.addEventListener('touchend', stopSpeaking);
+
+    // --- 11. SONG QUEUE RENDERING ---
+    function getSeenIds() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(SEEN_IDS_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function saveSeenIds(setObj) {
+      try {
+        const trimmed = [...setObj].slice(-200);
+        localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(trimmed));
+      } catch (e) {}
+    }
+
+    function getStoredInbox() {
+      try {
+        const list = JSON.parse(localStorage.getItem(INBOX_STORAGE_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveStoredInbox(list) {
+      try {
+        localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function saveIncomingItemToInbox(item, shouldRender = true) {
+      const list = getStoredInbox();
+      if (!list.some(existing => existing.id === item.id)) {
+        list.unshift(item);
+        saveStoredInbox(list);
+      }
+      if (shouldRender) renderInboxFromStorage();
+    }
+
+    function renderInboxFromStorage() {
+      if (boundRole !== 'receiver') return;
+      const items = getStoredInbox();
+      if (!items.length) {
+        messagesList.innerHTML = '<div class="text-center py-10 text-xs text-slate-500">Waiting for requested songs...</div>';
+        return;
+      }
+
+      messagesList.innerHTML = '';
+      items.forEach(item => {
+        if (item.kind === 'text') return;
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0';
+        delBtn.title = 'Remove item';
+        delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'w-10 h-10 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 transition';
+        playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'flex-1 min-w-0';
+        infoDiv.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="font-mono-tech font-semibold text-slate-200">Song Clip • ${item.duration || 1}s</span>
+            <span class="text-slate-500">${formatTime(item.createdAt)}</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div class="progress-fill h-full bg-amber-400 w-0 transition-all duration-150"></div>
+          </div>
+        `;
+
+        const progressFill = infoDiv.querySelector('.progress-fill');
+        let itemAudio = null;
+        let objectUrl = null;
+
+        playBtn.addEventListener('click', async () => {
+          if (itemAudio && !itemAudio.paused) {
+            itemAudio.pause();
+            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+            return;
+          }
+
+          if (activeAudioPlayer && activeAudioPlayer !== itemAudio) {
+            activeAudioPlayer.pause();
+          }
+
+          if (!itemAudio) {
+            objectUrl = dataUrlToBlobUrl(item.audioData);
+            itemAudio = new Audio(objectUrl);
+            itemAudio.volume = 1.0;
+            itemAudio.addEventListener('timeupdate', () => {
+              if (itemAudio.duration && isFinite(itemAudio.duration)) {
+                progressFill.style.width = ((itemAudio.currentTime / itemAudio.duration) * 100) + '%';
+              }
+            });
+            itemAudio.addEventListener('ended', () => {
+              progressFill.style.width = '0%';
+              playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+            });
+          }
+
+          activeAudioPlayer = itemAudio;
+          try {
+            await itemAudio.play();
+            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+          } catch (err) {
+            showToast('Unable to play track');
+          }
+        });
+
+        delBtn.addEventListener('click', () => {
+          if (itemAudio) {
+            itemAudio.pause();
+            itemAudio = null;
+          }
+          if (objectUrl && objectUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(objectUrl);
+          }
+          const updated = getStoredInbox().filter(m => m.id !== item.id);
+          saveStoredInbox(updated);
+          renderInboxFromStorage();
+        });
+
+        card.appendChild(playBtn);
+        card.appendChild(infoDiv);
+        card.appendChild(delBtn);
+        messagesList.appendChild(card);
+      });
+    }
+
+    clearAllBtn.addEventListener('click', () => {
+      saveStoredInbox([]);
+      renderInboxFromStorage();
+      showToast('Queue Cleared');
+    });
+
+    function dataUrlToBlobUrl(dataUrl) {
+      try {
+        if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl;
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        let mime = mimeMatch ? mimeMatch[1] : 'audio/webm';
+        if (!mime.startsWith('audio/')) {
+          mime = mime.includes('mp4') ? 'audio/mp4' : 'audio/webm';
+        }
+        const binary = atob(parts[1]);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: mime });
+        return URL.createObjectURL(blob);
+      } catch (e) {
+        return dataUrl;
+      }
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // --- 12. BOOT ---
+    loadBinding();
+    if (boundRole === 'sender') wipeSenderTraces();
+    updateFrequency(98.3);
+  </script>
+</body>
+</html>
