@@ -291,12 +291,12 @@
     } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 
     const firebaseConfig = {
-      apiKey: 'YOUR_API_KEY',
-      authDomain: 'YOUR_PROJECT.firebaseapp.com',
-      projectId: 'YOUR_PROJECT_ID',
-      storageBucket: 'YOUR_PROJECT.appspot.com',
-      messagingSenderId: 'YOUR_SENDER_ID',
-      appId: 'YOUR_APP_ID'
+      apiKey: "AIzaSyD0g2u1vF5kwJoUswAFmBH7US1t6zuSI-Y",
+      authDomain: "fm-radio-8b91b.firebaseapp.com",
+      projectId: "fm-radio-8b91b",
+      storageBucket: "fm-radio-8b91b.firebasestorage.app",
+      messagingSenderId: "931098728113",
+      appId: "1:931098728113:web:d8967512d28f8be9f464e90"
     };
 
     const FIXED_PAIRING_CODE = 'DR39';
@@ -352,11 +352,8 @@
     } catch (e) {}
 
     let isRadioOn = false;
-    let activeStreamFreq = '';
-    let activeStreamAttempt = 0;
     const streamAudio = new Audio();
     streamAudio.preload = 'none';
-    let audioCtx = null, staticNode = null, staticGain = null;
 
     const $ = (id) => document.getElementById(id);
     const toastBanner = $('toastBanner');
@@ -371,9 +368,7 @@
     const stationNameDisplay = $('stationNameDisplay');
     const stationTagline = $('stationTagline');
     const favStationBtn = $('favStationBtn');
-    const favStarIcon = $('favStarIcon');
     const signalText = $('signalText');
-    const sigBar4 = $('sigBar4');
     const audioStatusLabel = $('audioStatusLabel');
     const freqSlider = $('freqSlider');
     const stepDownBtn = $('stepDownBtn');
@@ -382,9 +377,7 @@
     const seekNextBtn = $('seekNextBtn');
     const toggleStaticBtn = $('toggleStaticBtn');
     const speakerToggleBtn = $('speakerToggleBtn');
-    const speakerIcon = $('speakerIcon');
     const powerBtnLabel = $('powerBtnLabel');
-    const playIcon = $('playIcon');
     const presetBtns = document.querySelectorAll('.preset-btn');
     const stationListContainer = $('stationListContainer');
     const connectionDot = $('connectionDot');
