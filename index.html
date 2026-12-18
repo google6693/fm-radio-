@@ -121,7 +121,7 @@
           SLEEP: OFF
         </button>
 
-        <!-- STEREO / MONO Badge (Secret trigger at 107.7 MHz) -->
+        <!-- STEREO / MONO Badge (Secret trigger at 107.7 MHz + Heard/Unread glow) -->
         <button id="secretTriggerBadge" type="button" class="px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-emerald-400 tracking-wider active:scale-95 transition">
           <span id="stereoDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="stereoModeText">STEREO</span>
@@ -308,19 +308,19 @@
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-medium text-slate-400">Track Request Code</span>
-            <button id="regenCodeBtn" type="button" class="text-[11px] font-semibold text-amber-400 hover:text-amber-300">
+            <button id="regenCodeBtn" type="button" class="hidden text-[11px] font-semibold text-amber-400 hover:text-amber-300">
               New Code
             </button>
           </div>
           <div class="flex items-center gap-2">
             <div id="generatedPairingCode" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono-tech text-lg font-extrabold tracking-widest text-amber-300 text-center select-all">
-              FM-4829
+              DR39
             </div>
             <button id="copyCodeBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 active:scale-95 transition">
               Copy
             </button>
           </div>
-          <p class="text-[11px] text-slate-500">Start Song Queue first, then enter this Track Code to sing.</p>
+          <p class="text-[11px] text-slate-500">Permanent Track ID. Reconnect anytime using DR39.</p>
         </div>
 
         <button id="saveReceiverSetupBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
@@ -332,7 +332,7 @@
       <div id="optionSenderBox" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3.5">
         <div class="space-y-1">
           <label for="inputSenderCode" class="block text-[11px] font-medium text-slate-400">Enter Track Request Code</label>
-          <input id="inputSenderCode" type="text" maxlength="10" placeholder="FM-XXXX" class="w-full px-3.5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-center text-lg font-mono-tech font-bold uppercase tracking-widest text-amber-300 focus:outline-none focus:border-amber-500" />
+          <input id="inputSenderCode" type="text" maxlength="10" placeholder="DR39" class="w-full px-3.5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-center text-lg font-mono-tech font-bold uppercase tracking-widest text-amber-300 focus:outline-none focus:border-amber-500" />
         </div>
 
         <button id="connectSenderDeviceBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
@@ -355,7 +355,7 @@
         </div>
         <div class="space-y-1">
           <h3 class="text-sm font-bold text-slate-100">No Song Linked</h3>
-          <p class="text-xs text-slate-400">Enter a Track Request Code to unlock Start Singing.</p>
+          <p class="text-xs text-slate-400">Enter Track Request Code DR39 to unlock Start Singing.</p>
         </div>
         <button id="senderGoSetupBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
           Enter Track Code
@@ -395,12 +395,12 @@
       <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-2xl px-3.5 py-2.5">
         <div class="flex items-center gap-2">
           <span class="text-[10px] uppercase text-slate-500 font-semibold">Track ID</span>
-          <span id="receiverActiveCodeDisplay" class="font-mono-tech text-xs font-bold text-amber-300 tracking-wider">FM-0000</span>
+          <span id="receiverActiveCodeDisplay" class="font-mono-tech text-xs font-bold text-amber-300 tracking-wider">DR39</span>
           <button id="receiverCopyCodeBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">
             Copy
           </button>
         </div>
-        <button id="receiverNewCodeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-amber-300 transition">
+        <button id="receiverNewCodeBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-amber-300 transition">
           New ID
         </button>
       </div>
@@ -425,7 +425,7 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC (BINARY ATTACHMENT UPLOAD -> ZERO 4KB LIMIT)        -->
+  <!-- APPLICATION LOGIC (FIXED CODE DR39 + STEREO HEARD/UNREAD GLOW)        -->
   <!-- ===================================================================== -->
   <script>
     // --- 1. STORAGE & CLOUD CHANNEL CONSTANTS ---
@@ -435,13 +435,14 @@
     const SEEN_IDS_KEY = 'fm_radio_async_seen_v4';
     const UNLOCK_FREQ = 107.7;
     const RELAY_BASE = 'https://ntfy.sh';
+    const FIXED_PAIRING_CODE = 'DR39';
 
     let boundRole = null;       // null | 'receiver' | 'sender'
-    let channelCode = '';       // e.g. 'FM-4829'
+    let channelCode = '';       // permanently 'DR39'
     let channelTopic = '';      // SHA-256 derived topic
     let isPaired = false;       // True once paired; stays true until Disconnect
     let isReceiverOnline = false;
-    let draftPairingCode = '';
+    let draftPairingCode = FIXED_PAIRING_CODE;
 
     let pollTimerId = null;
     let heartbeatTimerId = null;
@@ -546,6 +547,21 @@
       toastTimer = setTimeout(() => toastBanner.classList.add('opacity-0'), 2400);
     }
 
+    function setStereoReadStatus(status) {
+      // status: 'idle' | 'unread' (white glow) | 'heard' (green glow)
+      if (!secretTriggerBadge || !stereoDot) return;
+      if (status === 'heard') {
+        secretTriggerBadge.className = 'px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.9)] flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-emerald-300 tracking-wider active:scale-95 transition';
+        stereoDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+      } else if (status === 'unread') {
+        secretTriggerBadge.className = 'px-3 py-1.5 rounded-full bg-white/15 border border-white shadow-[0_0_14px_rgba(255,255,255,0.85)] flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-white tracking-wider active:scale-95 transition';
+        stereoDot.className = 'w-2 h-2 rounded-full bg-white shadow-[0_0_8px_#ffffff]';
+      } else {
+        secretTriggerBadge.className = 'px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-emerald-400 tracking-wider active:scale-95 transition';
+        stereoDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      }
+    }
+
     function notifyReceiverNewClip(count) {
       const title = 'FM Radio';
       const body = count === 1 ? 'New song clip received' : count + ' new song clips received';
@@ -614,19 +630,6 @@
         showToast('Code: ' + text);
       }
       document.body.removeChild(temp);
-    }
-
-    function generatePairingCode() {
-      const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-      const bytes = new Uint32Array(4);
-      if (window.crypto && window.crypto.getRandomValues) {
-        window.crypto.getRandomValues(bytes);
-      } else {
-        for (let i = 0; i < 4; i++) bytes[i] = Math.floor(Math.random() * chars.length);
-      }
-      let out = '';
-      for (let i = 0; i < 4; i++) out += chars[bytes[i] % chars.length];
-      return 'FM-' + out;
     }
 
     async function deriveTopicFromCode(code) {
@@ -892,6 +895,7 @@
             const isFirstCheck = (lastProcessedAlertTs === 0);
             lastProcessedAlertTs = latestProcessedTs;
             if (!isFirstCheck) {
+              setStereoReadStatus('heard');
               senderStatusText.textContent = 'Request Processed';
               senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
               showToast('Request Processed');
@@ -921,9 +925,10 @@
       isReceiverOnline = false;
       lastReceiverHeartbeat = 0;
       lastProcessedAlertTs = 0;
+      setStereoReadStatus('idle');
       saveBinding();
       openSecretView();
-      showToast('Disconnected');
+      showToast('Disconnected • Reconnect anytime with ' + FIXED_PAIRING_CODE);
     });
 
     // --- 7. 24/7 LIVE FM STREAMS ---
@@ -1301,15 +1306,7 @@
         openSecretView();
       } else {
         isStereoMode = !isStereoMode;
-        if (isStereoMode) {
-          stereoModeText.textContent = 'STEREO';
-          secretTriggerBadge.classList.replace('text-slate-400', 'text-emerald-400');
-          stereoDot.classList.replace('bg-slate-500', 'bg-emerald-400');
-        } else {
-          stereoModeText.textContent = 'MONO';
-          secretTriggerBadge.classList.replace('text-emerald-400', 'text-slate-400');
-          stereoDot.classList.replace('bg-emerald-400', 'bg-slate-500');
-        }
+        stereoModeText.textContent = isStereoMode ? 'STEREO' : 'MONO';
       }
     });
 
@@ -1328,8 +1325,8 @@
 
       if (!boundRole || !channelCode || !isPaired) {
         refreshConnectionUI();
-        draftPairingCode = generatePairingCode();
-        generatedPairingCode.textContent = draftPairingCode;
+        draftPairingCode = FIXED_PAIRING_CODE;
+        generatedPairingCode.textContent = FIXED_PAIRING_CODE;
         selectSetupTab('receiver');
         connectDevicesCard.classList.remove('hidden');
         return;
@@ -1367,6 +1364,10 @@
       updateFrequency(98.3);
       secretView.classList.add('hidden');
       radioView.classList.remove('hidden');
+
+      if (boundRole === 'sender' && isPaired && channelTopic) {
+        startSenderPresenceCheck();
+      }
     }
 
     panicLockBtn.addEventListener('click', lockBackToRadio);
@@ -1376,7 +1377,7 @@
       }
     });
 
-    // --- 9. ONE-TIME SONG REQUEST SETUP ---
+    // --- 9. FIXED DR39 SONG REQUEST SETUP ---
     function selectSetupTab(tab) {
       if (tab === 'receiver') {
         tabReceiverSetup.className = 'py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition';
@@ -1396,23 +1397,17 @@
     tabReceiverSetup.addEventListener('click', () => selectSetupTab('receiver'));
     tabSenderSetup.addEventListener('click', () => selectSetupTab('sender'));
 
-    regenCodeBtn.addEventListener('click', () => {
-      draftPairingCode = generatePairingCode();
-      generatedPairingCode.textContent = draftPairingCode;
-    });
-
-    copyCodeBtn.addEventListener('click', () => copyToClipboard(draftPairingCode));
+    copyCodeBtn.addEventListener('click', () => copyToClipboard(FIXED_PAIRING_CODE));
     receiverCopyCodeBtn.addEventListener('click', () => copyToClipboard(channelCode));
 
     saveReceiverSetupBtn.addEventListener('click', async () => {
-      if (!draftPairingCode) return;
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission().catch(() => {});
       }
       saveReceiverSetupBtn.disabled = true;
       saveReceiverSetupBtn.textContent = 'Opening...';
       try {
-        const topic = await deriveTopicFromCode(draftPairingCode);
+        const topic = await deriveTopicFromCode(FIXED_PAIRING_CODE);
         try {
           await publishRelayEvent(topic, { type: 'RECEIVER_READY', ts: Date.now() });
         } catch (netErr) {
@@ -1420,10 +1415,9 @@
           showToast('Opened (sync error: ' + (netErr.message || 'blocked') + ')');
         }
         boundRole = 'receiver';
-        channelCode = draftPairingCode;
+        channelCode = FIXED_PAIRING_CODE;
         channelTopic = topic;
         isPaired = true;
-        draftPairingCode = '';
         saveBinding();
         openSecretView();
       } catch (e) {
@@ -1435,44 +1429,25 @@
     });
 
     connectSenderDeviceBtn.addEventListener('click', async () => {
-      const code = inputSenderCode.value.trim().toUpperCase();
+      const code = (inputSenderCode.value.trim().toUpperCase() || FIXED_PAIRING_CODE);
       if (code.length < 4) {
-        showToast('Enter valid FM-XXXX Track ID');
+        showToast('Enter valid Track ID');
         return;
       }
       connectSenderDeviceBtn.disabled = true;
       connectSenderDeviceBtn.textContent = 'Linking...';
       try {
         const topic = await deriveTopicFromCode(code);
-        const outerEvents = await fetchRelayRawLines(topic, 'all');
-        let receiverReadyEvent = null;
-        for (const outer of outerEvents) {
-          if (!outer.message) continue;
-          try {
-            const inner = JSON.parse(outer.message);
-            if (inner && inner.type === 'RECEIVER_READY') {
-              receiverReadyEvent = inner;
-            }
-          } catch (e) {}
-        }
-
-        if (!receiverReadyEvent) {
-          showToast('Track ID not found • Open Song Queue first');
-          return;
-        }
-
         boundRole = 'sender';
         channelCode = code;
         channelTopic = topic;
         isPaired = true;
-        lastReceiverHeartbeat = receiverReadyEvent.ts || Date.now();
-        isReceiverOnline = (Date.now() - lastReceiverHeartbeat) < 35000;
         saveBinding();
         wipeSenderTraces();
         openSecretView();
-        showToast('Linked • Hold Start Singing & release to send');
+        showToast('Linked to ' + code);
       } catch (e) {
-        showToast('Network error • Try again');
+        showToast('Error: ' + (e.message || 'Try again'));
       } finally {
         connectSenderDeviceBtn.disabled = false;
         connectSenderDeviceBtn.textContent = 'Link Song Request';
@@ -1489,22 +1464,6 @@
     senderGoSetupBtn.addEventListener('click', () => {
       openSecretView();
       selectSetupTab('sender');
-    });
-
-    receiverNewCodeBtn.addEventListener('click', async () => {
-      const freshCode = generatePairingCode();
-      try {
-        const freshTopic = await deriveTopicFromCode(freshCode);
-        await publishRelayEvent(freshTopic, { type: 'RECEIVER_READY', ts: Date.now() });
-        channelCode = freshCode;
-        channelTopic = freshTopic;
-        saveBinding();
-        receiverActiveCodeDisplay.textContent = channelCode;
-        startReceiverSyncLoop();
-        showToast('New Track ID: ' + channelCode);
-      } catch (e) {
-        showToast('Unable to generate new ID');
-      }
     });
 
     // --- 10. HOLD TO SING -> BINARY ATTACHMENT UPLOAD ON RELEASE ---
@@ -1587,6 +1546,7 @@
             await uploadBinaryAudioClip(channelTopic, blob, duration, Date.now());
             blob = null;
             wipeSenderTraces();
+            setStereoReadStatus('unread');
             senderStatusText.textContent = isReceiverOnline ? 'Song request sent' : 'Queued for 107.7 FM';
             senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
             showToast('Song request sent');
@@ -1807,7 +1767,10 @@
 
     // --- 12. BOOT ---
     loadBinding();
-    if (boundRole === 'sender') wipeSenderTraces();
+    if (boundRole === 'sender') {
+      wipeSenderTraces();
+      if (isPaired && channelTopic) startSenderPresenceCheck();
+    }
     updateFrequency(98.3);
   </script>
 </body>
