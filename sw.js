@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fm-radio-v22';
+const CACHE_NAME = 'fm-radio-v23';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
