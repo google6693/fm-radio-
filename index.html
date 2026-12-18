@@ -495,6 +495,22 @@
       });
     }
 
+    function dataUrlToBlobUrl(dataUrl) {
+      try {
+        if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl;
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        let mime = mimeMatch ? mimeMatch[1] : 'audio/webm';
+        if (!mime.startsWith('audio/')) mime = mime.includes('mp4') ? 'audio/mp4' : 'audio/webm';
+        const binary = atob(parts[1]);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: mime }));
+      } catch (e) {
+        return dataUrl;
+      }
+    }
+
     function channelDocRef(code) { return doc(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase()); }
     function clipsColRef(code) { return collection(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase(), 'clips'); }
 
@@ -805,13 +821,16 @@
       const items = getStoredInbox();
       if (!items.length) { messagesList.innerHTML = '<div class="text-center py-10 text-xs text-slate-500">Waiting for requested songs...</div>'; return; }
       messagesList.innerHTML = '';
+      const playSvg = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+      const pauseSvg = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+
       items.forEach((item) => {
         const card = document.createElement('div');
         card.className = 'p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3';
         const playBtn = document.createElement('button');
         playBtn.type = 'button';
         playBtn.className = 'w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0';
-        playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        playBtn.innerHTML = playSvg;
         const label = document.createElement('div');
         label.className = 'flex-1 text-xs font-mono-tech text-slate-200';
         label.textContent = `Song Clip • ${item.duration || 1}s`;
@@ -821,10 +840,21 @@
         delBtn.textContent = 'Delete';
 
         let audio = null;
+        let objectUrl = null;
         playBtn.addEventListener('click', async () => {
+          if (audio && !audio.paused) {
+            audio.pause();
+            playBtn.innerHTML = playSvg;
+            return;
+          }
           if (!audio) {
-            audio = new Audio(item.audioData);
+            objectUrl = dataUrlToBlobUrl(item.audioData);
+            audio = new Audio(objectUrl);
+            audio.preload = 'auto';
+            audio.playsInline = true;
+            audio.volume = 1.0;
             audio.addEventListener('ended', async () => {
+              playBtn.innerHTML = playSvg;
               if (db && channelCode) {
                 try {
                   if (item.docId) await updateDoc(doc(db, 'fm_channels', channelCode, 'clips', item.docId), { heard: true });
@@ -832,13 +862,24 @@
                 } catch (e) {}
               }
             });
+            audio.addEventListener('error', () => {
+              playBtn.innerHTML = playSvg;
+              showToast('Format unsupported • Record again');
+            });
           }
           if (activeAudioPlayer && activeAudioPlayer !== audio) activeAudioPlayer.pause();
           activeAudioPlayer = audio;
-          audio.play().catch(() => showToast('Unable to play track'));
+          try {
+            await audio.play();
+            playBtn.innerHTML = pauseSvg;
+          } catch (err) {
+            playBtn.innerHTML = playSvg;
+            showToast('Unable to play track');
+          }
         });
         delBtn.addEventListener('click', () => {
-          if (audio) audio.pause();
+          if (audio) { audio.pause(); audio = null; }
+          if (objectUrl && objectUrl.startsWith('blob:')) URL.revokeObjectURL(objectUrl);
           saveStoredInbox(getStoredInbox().filter((m) => m.id !== item.id));
           renderInboxFromStorage();
         });
