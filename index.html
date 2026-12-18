@@ -23,21 +23,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-    input, select {
-      user-select: text;
-    }
-    button {
-      touch-action: manipulation;
-      cursor: pointer;
-    }
-    button svg, button span {
-      pointer-events: none;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, select { user-select: text; }
+    button { touch-action: manipulation; cursor: pointer; }
+    button svg, button span { pointer-events: none; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #0b0e14;
@@ -47,45 +36,29 @@
       min-height: 100dvh;
       overflow-x: hidden;
     }
-    .font-mono-tech {
-      font-family: 'JetBrains Mono', monospace;
-    }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
     input[type="range"].radio-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      background: transparent;
-      cursor: pointer;
-      touch-action: pan-x;
+      -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; touch-action: pan-x;
     }
     input[type="range"].radio-slider::-webkit-slider-runnable-track {
-      height: 10px;
-      border-radius: 999px;
+      height: 10px; border-radius: 999px;
       background: linear-gradient(90deg, #1e293b 0%, #334155 50%, #1e293b 100%);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
     input[type="range"].radio-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 34px;
-      border-radius: 6px;
+      -webkit-appearance: none; appearance: none; width: 24px; height: 34px; border-radius: 6px;
       background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-      border: 2px solid #fef3c7;
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
-      margin-top: -13px;
+      border: 2px solid #fef3c7; box-shadow: 0 0 14px rgba(245, 158, 11, 0.55); margin-top: -13px;
     }
     @keyframes pulseRing {
       0% { transform: scale(0.95); opacity: 0.7; }
       70% { transform: scale(1.22); opacity: 0; }
       100% { transform: scale(1.25); opacity: 0; }
     }
-    .pulse-ring {
-      animation: pulseRing 1.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-    }
+    .pulse-ring { animation: pulseRing 1.4s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
     .glass-panel {
       background: rgba(20, 25, 35, 0.92);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
   </style>
@@ -113,10 +86,9 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="sleepTimerBtn" type="button" class="px-2.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-mono-tech font-semibold text-slate-300 active:scale-95 transition" title="Sleep Timer">
+        <button id="sleepTimerBtn" type="button" class="px-2.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-[10px] font-mono-tech font-semibold text-slate-300 active:scale-95 transition">
           SLEEP: OFF
         </button>
-
         <button id="secretTriggerBadge" type="button" class="px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-700/80 flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-emerald-400 tracking-wider active:scale-95 transition">
           <span id="stereoDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="stereoModeText">STEREO</span>
@@ -128,7 +100,7 @@
       <div class="w-full flex items-center justify-between text-[10px] font-mono-tech text-slate-500 mb-1.5">
         <span>87.5 MHz</span>
         <span id="stationNameDisplay" class="text-amber-400 font-semibold uppercase tracking-widest">RADIO MIRCHI 98.3</span>
-        <button id="favStationBtn" type="button" class="p-1 -mr-1 text-amber-400 hover:scale-110 active:scale-95 transition" title="Favorite Station">
+        <button id="favStationBtn" type="button" class="p-1 -mr-1 text-amber-400 hover:scale-110 active:scale-95 transition">
           <svg id="favStarIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
           </svg>
@@ -146,29 +118,17 @@
 
       <div class="relative w-full mt-4 pt-3 border-t border-slate-800/80 h-8 flex items-end justify-between gap-1 overflow-hidden">
         <div class="absolute left-1/2 -translate-x-1/2 top-2 bottom-0 w-0.5 bg-amber-500 shadow-[0_0_8px_#f59e0b] z-10 pointer-events-none"></div>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-4 bg-slate-600 rounded"></span>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-4 bg-slate-600 rounded"></span>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-4 bg-slate-600 rounded"></span>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-3 bg-slate-700 rounded"></span>
-        <span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span><span class="w-0.5 h-3 bg-slate-700 rounded"></span><span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-4 bg-slate-600 rounded"></span><span class="w-0.5 h-2 bg-slate-700 rounded"></span><span class="w-0.5 h-3 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span><span class="w-0.5 h-4 bg-slate-600 rounded"></span><span class="w-0.5 h-2 bg-slate-700 rounded"></span>
+        <span class="w-0.5 h-3 bg-slate-700 rounded"></span><span class="w-0.5 h-2 bg-slate-700 rounded"></span><span class="w-0.5 h-4 bg-slate-600 rounded"></span>
+        <span class="w-0.5 h-2 bg-slate-700 rounded"></span><span class="w-0.5 h-3 bg-slate-700 rounded"></span><span class="w-0.5 h-2 bg-slate-700 rounded"></span>
       </div>
 
       <div class="w-full flex items-center justify-between mt-3 text-[10px] font-mono-tech text-slate-500">
-        <div class="flex items-end gap-1" title="Signal Strength">
-          <span class="w-1 h-1.5 bg-emerald-400 rounded-sm"></span>
-          <span class="w-1 h-2.5 bg-emerald-400 rounded-sm"></span>
-          <span class="w-1 h-3.5 bg-emerald-400 rounded-sm"></span>
-          <span id="sigBar4" class="w-1 h-4.5 bg-emerald-400 rounded-sm"></span>
+        <div class="flex items-end gap-1">
+          <span class="w-1 h-1.5 bg-emerald-400 rounded-sm"></span><span class="w-1 h-2.5 bg-emerald-400 rounded-sm"></span>
+          <span class="w-1 h-3.5 bg-emerald-400 rounded-sm"></span><span id="sigBar4" class="w-1 h-4.5 bg-emerald-400 rounded-sm"></span>
           <span id="signalText" class="ml-1 text-slate-400">RSSI 98%</span>
         </div>
         <span id="audioStatusLabel" class="text-slate-400">STANDBY</span>
@@ -176,26 +136,11 @@
     </div>
 
     <div class="grid grid-cols-5 gap-1.5">
-      <button type="button" data-freq="91.1" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
-        <span class="text-xs font-mono-tech font-semibold text-slate-300">91.1</span>
-        <span class="text-[9px] text-slate-500 truncate max-w-full">CITY</span>
-      </button>
-      <button type="button" data-freq="93.5" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
-        <span class="text-xs font-mono-tech font-semibold text-slate-300">93.5</span>
-        <span class="text-[9px] text-slate-500 truncate max-w-full">RED FM</span>
-      </button>
-      <button type="button" data-freq="98.3" class="preset-btn py-2 px-1 rounded-xl bg-amber-500/20 border border-amber-500/50 flex flex-col items-center gap-0.5 transition">
-        <span class="text-xs font-mono-tech font-bold text-amber-300">98.3</span>
-        <span class="text-[9px] text-amber-400/80 truncate max-w-full">MIRCHI</span>
-      </button>
-      <button type="button" data-freq="101.9" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
-        <span class="text-xs font-mono-tech font-semibold text-slate-300">101.9</span>
-        <span class="text-[9px] text-slate-500 truncate max-w-full">AIR</span>
-      </button>
-      <button type="button" data-freq="104.0" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition">
-        <span class="text-xs font-mono-tech font-semibold text-slate-300">104.0</span>
-        <span class="text-[9px] text-slate-500 truncate max-w-full">FEVER</span>
-      </button>
+      <button type="button" data-freq="91.1" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition"><span class="text-xs font-mono-tech font-semibold text-slate-300">91.1</span><span class="text-[9px] text-slate-500 truncate max-w-full">CITY</span></button>
+      <button type="button" data-freq="93.5" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition"><span class="text-xs font-mono-tech font-semibold text-slate-300">93.5</span><span class="text-[9px] text-slate-500 truncate max-w-full">RED FM</span></button>
+      <button type="button" data-freq="98.3" class="preset-btn py-2 px-1 rounded-xl bg-amber-500/20 border border-amber-500/50 flex flex-col items-center gap-0.5 transition"><span class="text-xs font-mono-tech font-bold text-amber-300">98.3</span><span class="text-[9px] text-amber-400/80 truncate max-w-full">MIRCHI</span></button>
+      <button type="button" data-freq="101.9" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition"><span class="text-xs font-mono-tech font-semibold text-slate-300">101.9</span><span class="text-[9px] text-slate-500 truncate max-w-full">AIR</span></button>
+      <button type="button" data-freq="104.0" class="preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition"><span class="text-xs font-mono-tech font-semibold text-slate-300">104.0</span><span class="text-[9px] text-slate-500 truncate max-w-full">FEVER</span></button>
     </div>
 
     <div class="flex flex-col gap-2.5 bg-slate-900/60 p-4 rounded-2xl border border-slate-800/80">
@@ -204,9 +149,9 @@
         <span class="font-mono-tech text-[11px] text-slate-500">STEP 0.1 MHz</span>
       </div>
       <div class="flex items-center gap-3">
-        <button id="stepDownBtn" type="button" aria-label="Decrease frequency" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-lg font-bold text-slate-200 transition">−</button>
+        <button id="stepDownBtn" type="button" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-lg font-bold text-slate-200 transition">−</button>
         <input id="freqSlider" type="range" min="87.5" max="108.0" step="0.1" value="98.3" class="radio-slider flex-1" />
-        <button id="stepUpBtn" type="button" aria-label="Increase frequency" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-lg font-bold text-slate-200 transition">+</button>
+        <button id="stepUpBtn" type="button" class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 flex items-center justify-center text-lg font-bold text-slate-200 transition">+</button>
       </div>
     </div>
 
@@ -219,26 +164,17 @@
     </div>
 
     <div class="flex items-center justify-between gap-2 pt-1">
-      <button id="seekPrevBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition" title="Seek Previous Station">
-        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
-        </svg>
+      <button id="seekPrevBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
       </button>
-
       <button id="toggleStaticBtn" type="button" class="flex-1 h-12 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 active:scale-[0.98] transition">
-        <svg id="playIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M8 5v14l11-7z" />
-        </svg>
+        <svg id="playIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
         <span id="powerBtnLabel">Turn Radio On</span>
       </button>
-
-      <button id="seekNextBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition" title="Seek Next Station">
-        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
-        </svg>
+      <button id="seekNextBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
       </button>
-
-      <button id="speakerToggleBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition" title="Mute / Unmute Output">
+      <button id="speakerToggleBtn" type="button" class="h-12 px-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-300 flex items-center justify-center active:scale-95 transition">
         <svg id="speakerIcon" class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
         </svg>
@@ -253,19 +189,17 @@
         <span id="connectionDot" class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)] shrink-0 transition-all duration-300"></span>
         <span id="headerStatusLabel" class="text-[11px] font-mono-tech font-bold tracking-wider text-rose-400 uppercase truncate">NO TRACK LINKED</span>
       </div>
-
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="quickDisconnectBtn" type="button" class="hidden px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-semibold active:scale-95 transition">
-          Disconnect
-        </button>
-
+        <button id="quickDisconnectBtn" type="button" class="hidden px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-semibold active:scale-95 transition">Disconnect</button>
         <button id="panicLockBtn" type="button" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-semibold active:scale-95 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
           <span>Radio</span>
         </button>
       </div>
+    </div>
+
+    <div id="configWarningBanner" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/35 px-3 py-2 text-[11px] text-amber-200">
+      Firebase keys are still placeholders. Replace <span class="font-mono-tech">firebaseConfig</span> in <span class="font-mono-tech">index.html</span> to connect devices.
     </div>
 
     <!-- Setup Card -->
@@ -276,36 +210,20 @@
       </div>
 
       <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950 border border-slate-800">
-        <button id="tabReceiverSetup" type="button" class="py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">
-          Song Queue
-        </button>
-        <button id="tabSenderSetup" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition">
-          Sing Live
-        </button>
+        <button id="tabReceiverSetup" type="button" class="py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition">Song Queue</button>
+        <button id="tabSenderSetup" type="button" class="py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition">Sing Live</button>
       </div>
 
       <div id="optionReceiverBox" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3.5">
         <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-medium text-slate-400">Track Request Code</span>
-            <button id="regenCodeBtn" type="button" class="hidden text-[11px] font-semibold text-amber-400 hover:text-amber-300">
-              New Code
-            </button>
-          </div>
+          <span class="text-[11px] font-medium text-slate-400">Track Request Code</span>
           <div class="flex items-center gap-2">
-            <div id="generatedPairingCode" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono-tech text-lg font-extrabold tracking-widest text-amber-300 text-center select-all">
-              DR39
-            </div>
-            <button id="copyCodeBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 active:scale-95 transition">
-              Copy
-            </button>
+            <div id="generatedPairingCode" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono-tech text-lg font-extrabold tracking-widest text-amber-300 text-center select-all">DR39</div>
+            <button id="copyCodeBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 active:scale-95 transition">Copy</button>
           </div>
           <p class="text-[11px] text-slate-500">Permanent Track ID. Reconnect anytime using DR39.</p>
         </div>
-
-        <button id="saveReceiverSetupBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">
-          Open Song Queue
-        </button>
+        <button id="saveReceiverSetupBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">Open Song Queue</button>
       </div>
 
       <div id="optionSenderBox" class="hidden bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-3.5">
@@ -313,49 +231,30 @@
           <label for="inputSenderCode" class="block text-[11px] font-medium text-slate-400">Enter Track Request Code</label>
           <input id="inputSenderCode" type="text" maxlength="10" placeholder="" autocomplete="off" class="w-full px-3.5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-center text-lg font-mono-tech font-bold uppercase tracking-widest text-amber-300 focus:outline-none focus:border-amber-500" />
         </div>
-
-        <button id="connectSenderDeviceBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
-          Link Song Request
-        </button>
+        <button id="connectSenderDeviceBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">Link Song Request</button>
       </div>
     </div>
 
     <!-- Sender View -->
     <div id="senderView" class="hidden flex flex-col items-center justify-center py-4 gap-4">
       <div id="senderUnpairedBox" class="w-full bg-slate-950/90 border border-rose-500/30 rounded-2xl p-5 text-center space-y-4">
-        <div class="w-12 h-12 mx-auto rounded-full bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-          </svg>
-        </div>
-        <div class="space-y-1">
-          <h3 class="text-sm font-bold text-slate-100">No Song Linked</h3>
-          <p class="text-xs text-slate-400">Enter Track Request Code to unlock Start Singing.</p>
-        </div>
-        <button id="senderGoSetupBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
-          Enter Track Code
-        </button>
+        <h3 class="text-sm font-bold text-slate-100">No Song Linked</h3>
+        <p class="text-xs text-slate-400">Enter Track Request Code to unlock Start Singing.</p>
+        <button id="senderGoSetupBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">Enter Track Code</button>
       </div>
 
       <div id="senderConnectedBox" class="hidden flex flex-col items-center justify-center py-4 gap-6 w-full">
         <div class="h-6 flex items-center justify-center">
           <span id="senderStatusText" class="text-xs font-mono-tech tracking-wider text-slate-400 uppercase">Hold to sing • Release to send</span>
         </div>
-
         <div class="relative my-2 flex items-center justify-center">
           <div id="pttPulseRing" class="hidden absolute inset-0 rounded-full bg-amber-500/30 pulse-ring pointer-events-none"></div>
           <button id="pttSpeakBtn" type="button" class="relative z-10 w-44 h-44 rounded-full bg-gradient-to-b from-slate-800 to-slate-900 border-4 border-amber-500/75 shadow-[0_0_35px_rgba(245,158,11,0.22)] flex flex-col items-center justify-center gap-2.5 active:scale-95 transition select-none touch-none">
-            <svg class="w-12 h-12 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-            </svg>
+            <svg class="w-12 h-12 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg>
             <span id="pttLabel" class="text-xs font-bold tracking-widest text-amber-300 uppercase">START SINGING</span>
           </button>
         </div>
-
         <div class="flex items-center gap-1.5 text-[11px] text-slate-500 text-center">
-          <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" />
-          </svg>
           <span id="senderModeHint">On queue</span>
         </div>
       </div>
@@ -367,13 +266,8 @@
         <div class="flex items-center gap-2">
           <span class="text-[10px] uppercase text-slate-500 font-semibold">Track ID</span>
           <span id="receiverActiveCodeDisplay" class="font-mono-tech text-xs font-bold text-amber-300 tracking-wider">DR39</span>
-          <button id="receiverCopyCodeBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">
-            Copy
-          </button>
+          <button id="receiverCopyCodeBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">Copy</button>
         </div>
-        <button id="receiverNewCodeBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-amber-300 transition">
-          New ID
-        </button>
       </div>
 
       <div class="flex items-center justify-between">
@@ -381,15 +275,11 @@
           <h3 class="text-sm font-semibold text-slate-200">Song Name</h3>
           <p id="receiverSubtext" class="text-[11px] text-slate-400">Syncing requested tracks...</p>
         </div>
-        <button id="clearAllBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/40 text-[11px] font-medium text-slate-300 hover:text-rose-300 transition">
-          Clear All
-        </button>
+        <button id="clearAllBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/40 text-[11px] font-medium text-slate-300 hover:text-rose-300 transition">Clear All</button>
       </div>
 
       <div id="messagesList" class="max-h-72 overflow-y-auto space-y-2.5 pr-1">
-        <div class="text-center py-10 text-xs text-slate-500">
-          Waiting for requested songs...
-        </div>
+        <div class="text-center py-10 text-xs text-slate-500">Waiting for requested songs...</div>
       </div>
     </div>
   </section>
@@ -397,17 +287,7 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
     import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      updateDoc,
-      collection,
-      addDoc,
-      onSnapshot,
-      query,
-      orderBy,
-      limit
+      getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot, query, orderBy, limit
     } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 
     const firebaseConfig = {
@@ -419,22 +299,39 @@
       appId: 'YOUR_APP_ID'
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const DEVICE_BINDING_KEY = 'fm_radio_firestore_binding_v1';
-    const FAVORITES_KEY = 'fm_radio_favorites_v1';
-    const INBOX_STORAGE_KEY = 'fm_radio_firestore_inbox_v1';
-    const SEEN_IDS_KEY = 'fm_radio_firestore_seen_v1';
-    const UNLOCK_FREQ = 107.7;
     const FIXED_PAIRING_CODE = 'DR39';
     const QUEUE_TTL_MS = 35000;
+    const UNLOCK_FREQ = 107.7;
+
+    function isFirebaseConfigured() {
+      return Boolean(
+        firebaseConfig &&
+        firebaseConfig.projectId &&
+        !String(firebaseConfig.projectId).startsWith('YOUR_') &&
+        firebaseConfig.apiKey &&
+        !String(firebaseConfig.apiKey).startsWith('YOUR_')
+      );
+    }
+
+    let db = null;
+    if (isFirebaseConfigured()) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+      } catch (e) {
+        db = null;
+      }
+    }
+
+    const DEVICE_BINDING_KEY = 'fm_radio_firestore_binding_v2';
+    const FAVORITES_KEY = 'fm_radio_favorites_v1';
+    const INBOX_STORAGE_KEY = 'fm_radio_firestore_inbox_v2';
+    const SEEN_IDS_KEY = 'fm_radio_firestore_seen_v2';
 
     let boundRole = null;
     let channelCode = '';
     let isPaired = false;
     let isReceiverOnline = false;
-
     let heartbeatTimerId = null;
     let channelUnsub = null;
     let clipsUnsub = null;
@@ -459,87 +356,74 @@
     let activeStreamAttempt = 0;
     const streamAudio = new Audio();
     streamAudio.preload = 'none';
+    let audioCtx = null, staticNode = null, staticGain = null;
 
-    let audioCtx = null;
-    let staticNode = null;
-    let staticGain = null;
-
-    const toastBanner = document.getElementById('toastBanner');
-    const radioView = document.getElementById('radioView');
-    const secretView = document.getElementById('secretView');
-    const sleepTimerBtn = document.getElementById('sleepTimerBtn');
-    const secretTriggerBadge = document.getElementById('secretTriggerBadge');
-    const stereoDot = document.getElementById('stereoDot');
-    const stereoModeText = document.getElementById('stereoModeText');
-    const freqDisplay = document.getElementById('freqDisplay');
-    const stationNameDisplay = document.getElementById('stationNameDisplay');
-    const stationTagline = document.getElementById('stationTagline');
-    const favStationBtn = document.getElementById('favStationBtn');
-    const favStarIcon = document.getElementById('favStarIcon');
-    const signalText = document.getElementById('signalText');
-    const sigBar4 = document.getElementById('sigBar4');
-    const audioStatusLabel = document.getElementById('audioStatusLabel');
-    const freqSlider = document.getElementById('freqSlider');
-    const stepDownBtn = document.getElementById('stepDownBtn');
-    const stepUpBtn = document.getElementById('stepUpBtn');
-    const seekPrevBtn = document.getElementById('seekPrevBtn');
-    const seekNextBtn = document.getElementById('seekNextBtn');
-    const toggleStaticBtn = document.getElementById('toggleStaticBtn');
-    const speakerToggleBtn = document.getElementById('speakerToggleBtn');
-    const speakerIcon = document.getElementById('speakerIcon');
-    const powerBtnLabel = document.getElementById('powerBtnLabel');
-    const playIcon = document.getElementById('playIcon');
+    const $ = (id) => document.getElementById(id);
+    const toastBanner = $('toastBanner');
+    const configWarningBanner = $('configWarningBanner');
+    const radioView = $('radioView');
+    const secretView = $('secretView');
+    const sleepTimerBtn = $('sleepTimerBtn');
+    const secretTriggerBadge = $('secretTriggerBadge');
+    const stereoDot = $('stereoDot');
+    const stereoModeText = $('stereoModeText');
+    const freqDisplay = $('freqDisplay');
+    const stationNameDisplay = $('stationNameDisplay');
+    const stationTagline = $('stationTagline');
+    const favStationBtn = $('favStationBtn');
+    const favStarIcon = $('favStarIcon');
+    const signalText = $('signalText');
+    const sigBar4 = $('sigBar4');
+    const audioStatusLabel = $('audioStatusLabel');
+    const freqSlider = $('freqSlider');
+    const stepDownBtn = $('stepDownBtn');
+    const stepUpBtn = $('stepUpBtn');
+    const seekPrevBtn = $('seekPrevBtn');
+    const seekNextBtn = $('seekNextBtn');
+    const toggleStaticBtn = $('toggleStaticBtn');
+    const speakerToggleBtn = $('speakerToggleBtn');
+    const speakerIcon = $('speakerIcon');
+    const powerBtnLabel = $('powerBtnLabel');
+    const playIcon = $('playIcon');
     const presetBtns = document.querySelectorAll('.preset-btn');
-    const stationListContainer = document.getElementById('stationListContainer');
+    const stationListContainer = $('stationListContainer');
+    const connectionDot = $('connectionDot');
+    const headerStatusLabel = $('headerStatusLabel');
+    const quickDisconnectBtn = $('quickDisconnectBtn');
+    const panicLockBtn = $('panicLockBtn');
+    const connectDevicesCard = $('connectDevicesCard');
+    const tabReceiverSetup = $('tabReceiverSetup');
+    const tabSenderSetup = $('tabSenderSetup');
+    const optionReceiverBox = $('optionReceiverBox');
+    const optionSenderBox = $('optionSenderBox');
+    const generatedPairingCode = $('generatedPairingCode');
+    const copyCodeBtn = $('copyCodeBtn');
+    const saveReceiverSetupBtn = $('saveReceiverSetupBtn');
+    const inputSenderCode = $('inputSenderCode');
+    const connectSenderDeviceBtn = $('connectSenderDeviceBtn');
+    const senderView = $('senderView');
+    const senderUnpairedBox = $('senderUnpairedBox');
+    const senderGoSetupBtn = $('senderGoSetupBtn');
+    const senderConnectedBox = $('senderConnectedBox');
+    const senderStatusText = $('senderStatusText');
+    const senderModeHint = $('senderModeHint');
+    const pttSpeakBtn = $('pttSpeakBtn');
+    const pttPulseRing = $('pttPulseRing');
+    const pttLabel = $('pttLabel');
+    const receiverView = $('receiverView');
+    const receiverActiveCodeDisplay = $('receiverActiveCodeDisplay');
+    const receiverCopyCodeBtn = $('receiverCopyCodeBtn');
+    const receiverSubtext = $('receiverSubtext');
+    const messagesList = $('messagesList');
+    const clearAllBtn = $('clearAllBtn');
 
-    const connectionDot = document.getElementById('connectionDot');
-    const headerStatusLabel = document.getElementById('headerStatusLabel');
-    const quickDisconnectBtn = document.getElementById('quickDisconnectBtn');
-    const panicLockBtn = document.getElementById('panicLockBtn');
-
-    const connectDevicesCard = document.getElementById('connectDevicesCard');
-    const tabReceiverSetup = document.getElementById('tabReceiverSetup');
-    const tabSenderSetup = document.getElementById('tabSenderSetup');
-    const optionReceiverBox = document.getElementById('optionReceiverBox');
-    const optionSenderBox = document.getElementById('optionSenderBox');
-    const generatedPairingCode = document.getElementById('generatedPairingCode');
-    const copyCodeBtn = document.getElementById('copyCodeBtn');
-    const saveReceiverSetupBtn = document.getElementById('saveReceiverSetupBtn');
-    const inputSenderCode = document.getElementById('inputSenderCode');
-    const connectSenderDeviceBtn = document.getElementById('connectSenderDeviceBtn');
-
-    const senderView = document.getElementById('senderView');
-    const senderUnpairedBox = document.getElementById('senderUnpairedBox');
-    const senderGoSetupBtn = document.getElementById('senderGoSetupBtn');
-    const senderConnectedBox = document.getElementById('senderConnectedBox');
-    const senderStatusText = document.getElementById('senderStatusText');
-    const senderModeHint = document.getElementById('senderModeHint');
-    const pttSpeakBtn = document.getElementById('pttSpeakBtn');
-    const pttPulseRing = document.getElementById('pttPulseRing');
-    const pttLabel = document.getElementById('pttLabel');
-
-    const receiverView = document.getElementById('receiverView');
-    const receiverActiveCodeDisplay = document.getElementById('receiverActiveCodeDisplay');
-    const receiverCopyCodeBtn = document.getElementById('receiverCopyCodeBtn');
-    const receiverSubtext = document.getElementById('receiverSubtext');
-    const messagesList = document.getElementById('messagesList');
-    const clearAllBtn = document.getElementById('clearAllBtn');
+    if (!db) configWarningBanner.classList.remove('hidden');
 
     function withTimeout(promise, ms = 8000) {
       return Promise.race([
         promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('FIRESTORE_TIMEOUT')), ms))
+        new Promise((_, reject) => setTimeout(() => reject(new Error('TIMEOUT')), ms))
       ]);
-    }
-
-    function isFirebaseConfigured() {
-      return Boolean(
-        firebaseConfig &&
-        firebaseConfig.projectId &&
-        !String(firebaseConfig.projectId).startsWith('YOUR_') &&
-        firebaseConfig.apiKey &&
-        !String(firebaseConfig.apiKey).startsWith('YOUR_')
-      );
     }
 
     let toastTimer = null;
@@ -551,7 +435,6 @@
     }
 
     function setStereoReadStatus(status) {
-      if (!secretTriggerBadge || !stereoDot) return;
       if (status === 'heard') {
         secretTriggerBadge.className = 'px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.9)] flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-emerald-300 tracking-wider active:scale-95 transition';
         stereoDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
@@ -568,95 +451,26 @@
       clipRequestState = state;
       if (state === 'received') {
         setStereoReadStatus('heard');
-        if (senderModeHint) senderModeHint.textContent = 'Your request received';
-        if (senderStatusText) {
-          senderStatusText.textContent = 'Your request received';
-          senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
-        }
+        senderModeHint.textContent = 'Your request received';
+        senderStatusText.textContent = 'Your request received';
+        senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
       } else if (state === 'queued') {
         setStereoReadStatus('unread');
-        if (senderModeHint) senderModeHint.textContent = 'On queue';
-        if (senderStatusText) {
-          senderStatusText.textContent = 'On queue';
-          senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-amber-300 uppercase';
-        }
+        senderModeHint.textContent = 'On queue';
+        senderStatusText.textContent = 'On queue';
+        senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-amber-300 uppercase';
       } else {
         setStereoReadStatus('idle');
-        if (senderModeHint) {
-          senderModeHint.textContent = isReceiverOnline
-            ? '107.7 FM Studio live • Instant delivery on release'
-            : 'On queue';
-        }
-      }
-    }
-
-    function notifyReceiverNewClip(count) {
-      const title = 'FM Radio';
-      const body = count === 1 ? 'New song clip received' : count + ' new song clips received';
-      showToast(body);
-
-      if (navigator.vibrate) {
-        try { navigator.vibrate([120, 60, 120]); } catch (e) {}
-      }
-
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-          osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.28);
-        }
-      } catch (e) {}
-
-      if ('Notification' in window && Notification.permission === 'granted') {
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.ready.then((reg) => {
-            reg.showNotification(title, {
-              body,
-              icon: './icon-192.png',
-              badge: './icon-192.png',
-              tag: 'fm-radio-new-clip',
-              renotify: true
-            });
-          }).catch(() => {
-            new Notification(title, { body, icon: './icon-192.png' });
-          });
-        } else {
-          new Notification(title, { body, icon: './icon-192.png' });
-        }
+        senderModeHint.textContent = isReceiverOnline ? '107.7 FM Studio live • Instant delivery on release' : 'On queue';
       }
     }
 
     function copyToClipboard(text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + text)).catch(() => fallbackCopy(text));
+        navigator.clipboard.writeText(text).then(() => showToast('Copied: ' + text)).catch(() => showToast('Code: ' + text));
       } else {
-        fallbackCopy(text);
-      }
-    }
-
-    function fallbackCopy(text) {
-      const temp = document.createElement('input');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      temp.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('Copied: ' + text);
-      } catch (e) {
         showToast('Code: ' + text);
       }
-      document.body.removeChild(temp);
     }
 
     function loadBinding() {
@@ -665,104 +479,68 @@
         if (!raw) return;
         const data = JSON.parse(raw);
         if (data && (data.role === 'receiver' || data.role === 'sender') && data.code) {
-          boundRole = data.role;
-          channelCode = data.code;
-          isPaired = Boolean(data.paired);
+          boundRole = data.role; channelCode = data.code; isPaired = Boolean(data.paired);
         }
       } catch (e) {}
     }
 
     function saveBinding() {
       try {
-        if (!boundRole || !channelCode) {
-          localStorage.removeItem(DEVICE_BINDING_KEY);
-          return;
-        }
-        localStorage.setItem(DEVICE_BINDING_KEY, JSON.stringify({
-          role: boundRole,
-          code: channelCode,
-          paired: isPaired
-        }));
+        if (!boundRole || !channelCode) localStorage.removeItem(DEVICE_BINDING_KEY);
+        else localStorage.setItem(DEVICE_BINDING_KEY, JSON.stringify({ role: boundRole, code: channelCode, paired: isPaired }));
       } catch (e) {}
     }
 
-    function wipeSenderTraces() {
-      try { sessionStorage.clear(); } catch (e) {}
-    }
+    function wipeSenderTraces() { try { sessionStorage.clear(); } catch (e) {} }
 
     function blobToDataUrl(blob) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
+        const r = new FileReader();
+        r.onloadend = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
       });
     }
 
-    function channelDocRef(code) {
-      return doc(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase());
-    }
-
-    function clipsColRef(code) {
-      return collection(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase(), 'clips');
-    }
+    function channelDocRef(code) { return doc(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase()); }
+    function clipsColRef(code) { return collection(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase(), 'clips'); }
 
     function markReceiverQueueClosed() {
-      if (boundRole === 'receiver' && channelCode && isFirebaseConfigured()) {
-        setDoc(channelDocRef(channelCode), {
-          queueActive: false,
-          updatedAt: Date.now()
-        }, { merge: true }).catch(() => {});
+      if (db && boundRole === 'receiver' && channelCode) {
+        setDoc(channelDocRef(channelCode), { queueActive: false, updatedAt: Date.now() }, { merge: true }).catch(() => {});
       }
     }
 
     function stopRelayLoops() {
-      clearInterval(heartbeatTimerId);
-      heartbeatTimerId = null;
+      clearInterval(heartbeatTimerId); heartbeatTimerId = null;
       if (channelUnsub) { channelUnsub(); channelUnsub = null; }
       if (clipsUnsub) { clipsUnsub(); clipsUnsub = null; }
     }
 
     function refreshConnectionUI() {
       if (!boundRole || !isPaired) {
-        connectionDot.className = 'w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)] shrink-0 transition-all duration-300';
+        connectionDot.className = 'w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)] shrink-0';
         headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-rose-400 uppercase truncate';
         headerStatusLabel.textContent = 'NO TRACK LINKED';
         quickDisconnectBtn.classList.add('hidden');
-
-        if (boundRole === 'sender') {
-          purgeRecordingState();
-          senderConnectedBox.classList.add('hidden');
-          senderUnpairedBox.classList.remove('hidden');
-        }
+        if (boundRole === 'sender') { purgeRecordingState(); senderConnectedBox.classList.add('hidden'); senderUnpairedBox.classList.remove('hidden'); }
         return;
       }
-
       quickDisconnectBtn.classList.remove('hidden');
-
       if (boundRole === 'sender') {
-        senderUnpairedBox.classList.add('hidden');
-        senderConnectedBox.classList.remove('hidden');
-
+        senderUnpairedBox.classList.add('hidden'); senderConnectedBox.classList.remove('hidden');
         if (isReceiverOnline) {
-          connectionDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0 transition-all duration-300';
+          connectionDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0';
           headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-emerald-400 uppercase truncate';
           headerStatusLabel.textContent = 'STUDIO LIVE • ON AIR';
         } else {
-          connectionDot.className = 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.85)] shrink-0 transition-all duration-300';
+          connectionDot.className = 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.85)] shrink-0';
           headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-amber-300 uppercase truncate';
           headerStatusLabel.textContent = 'TRACK LINKED • READY';
         }
-
-        if (clipRequestState === 'received') {
-          senderModeHint.textContent = 'Your request received';
-        } else if (clipRequestState === 'queued' || !isReceiverOnline) {
-          senderModeHint.textContent = 'On queue';
-        } else {
-          senderModeHint.textContent = '107.7 FM Studio live • Instant delivery on release';
-        }
-      } else if (boundRole === 'receiver') {
-        connectionDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0 transition-all duration-300';
+        senderModeHint.textContent = clipRequestState === 'received' ? 'Your request received' : 'On queue';
+      } else {
+        connectionDot.className = 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)] shrink-0';
         headerStatusLabel.className = 'text-[11px] font-mono-tech font-bold tracking-wider text-emerald-400 uppercase truncate';
         headerStatusLabel.textContent = 'SONG QUEUE • ACTIVE';
         receiverSubtext.textContent = '107.7 FM Dedicated Songs';
@@ -771,361 +549,129 @@
 
     async function sendClipToFirestore(code, blob, durationSec) {
       const audioData = await blobToDataUrl(blob);
-      if (audioData.length > 950000) {
-        throw new Error('Clip too large');
-      }
-      await addDoc(clipsColRef(code), {
-        audioData,
-        mimeType: blob.type || 'audio/webm',
-        duration: durationSec,
-        createdAt: Date.now(),
-        heard: false
-      });
+      if (audioData.length > 950000) throw new Error('TOO_LARGE');
+      await addDoc(clipsColRef(code), { audioData, mimeType: blob.type || 'audio/webm', duration: durationSec, createdAt: Date.now(), heard: false });
     }
 
     function startReceiverSyncLoop() {
       stopRelayLoops();
-      if (boundRole !== 'receiver' || !channelCode || !isFirebaseConfigured()) return;
-
+      if (!db || boundRole !== 'receiver' || !channelCode) return;
       const sendHeartbeat = () => {
-        if (boundRole === 'receiver' && !secretView.classList.contains('hidden') && !receiverView.classList.contains('hidden')) {
-          setDoc(channelDocRef(channelCode), {
-            queueActive: true,
-            receiverReadyAt: Date.now(),
-            updatedAt: Date.now()
-          }, { merge: true }).catch(() => {});
+        if (!secretView.classList.contains('hidden') && !receiverView.classList.contains('hidden')) {
+          setDoc(channelDocRef(channelCode), { queueActive: true, receiverReadyAt: Date.now(), updatedAt: Date.now() }, { merge: true }).catch(() => {});
         }
       };
-
       sendHeartbeat();
       heartbeatTimerId = setInterval(sendHeartbeat, 12000);
-
-      const q = query(clipsColRef(channelCode), orderBy('createdAt', 'desc'), limit(25));
-      clipsUnsub = onSnapshot(q, (snap) => {
-        if (boundRole !== 'receiver') return;
+      clipsUnsub = onSnapshot(query(clipsColRef(channelCode), orderBy('createdAt', 'desc'), limit(25)), (snap) => {
         const seen = getSeenIds();
-        let addedCount = 0;
-
-        snap.docChanges().forEach((change) => {
-          if (change.type !== 'added') return;
-          const docId = change.doc.id;
-          if (seen.has(docId)) return;
-          seen.add(docId);
-
-          const data = change.doc.data() || {};
-          if (!data.audioData) return;
-
-          saveIncomingItemToInbox({
-            id: docId,
-            docId,
-            kind: 'audio',
-            audioData: data.audioData,
-            mimeType: data.mimeType || 'audio/webm',
-            duration: data.duration || 1,
-            createdAt: data.createdAt || Date.now()
-          }, false);
-          addedCount++;
+        let added = 0;
+        snap.docChanges().forEach((ch) => {
+          if (ch.type !== 'added' || seen.has(ch.doc.id)) return;
+          seen.add(ch.doc.id);
+          const d = ch.doc.data() || {};
+          if (!d.audioData) return;
+          saveIncomingItemToInbox({ id: ch.doc.id, docId: ch.doc.id, audioData: d.audioData, duration: d.duration || 1, createdAt: d.createdAt || Date.now() }, false);
+          added++;
         });
-
-        if (addedCount > 0) {
-          saveSeenIds(seen);
-          renderInboxFromStorage();
-          notifyReceiverNewClip(addedCount);
-        }
+        if (added > 0) { saveSeenIds(seen); renderInboxFromStorage(); showToast('New song clip received'); }
       }, () => {});
     }
 
     function startSenderPresenceCheck() {
       stopRelayLoops();
-      if (boundRole !== 'sender' || !channelCode || !isFirebaseConfigured()) return;
-
+      if (!db || boundRole !== 'sender' || !channelCode) return;
       hasSeenInitialChannelSnap = false;
       channelUnsub = onSnapshot(channelDocRef(channelCode), (snap) => {
-        if (boundRole !== 'sender') return;
-        const data = snap.exists() ? snap.data() : {};
-        const queueActive = Boolean(data.queueActive);
-        const readyAt = Number(data.receiverReadyAt || 0);
-        const processedAt = Number(data.processedAt || 0);
-
+        const d = snap.exists() ? snap.data() : {};
+        const readyAt = Number(d.receiverReadyAt || 0);
+        const processedAt = Number(d.processedAt || 0);
         if (readyAt > 0) lastReceiverHeartbeat = readyAt;
-        isReceiverOnline = queueActive && (Date.now() - lastReceiverHeartbeat) < QUEUE_TTL_MS;
+        isReceiverOnline = Boolean(d.queueActive) && (Date.now() - lastReceiverHeartbeat) < QUEUE_TTL_MS;
         refreshConnectionUI();
-
-        if (!hasSeenInitialChannelSnap) {
-          hasSeenInitialChannelSnap = true;
-          lastProcessedAlertTs = processedAt;
-          return;
-        }
-
+        if (!hasSeenInitialChannelSnap) { hasSeenInitialChannelSnap = true; lastProcessedAlertTs = processedAt; return; }
         if (processedAt > lastProcessedAlertTs) {
           lastProcessedAlertTs = processedAt;
           setRequestStatusUI('received');
           showToast('Your request received');
-          setTimeout(() => {
-            if (senderStatusText && clipRequestState !== 'received') {
-              senderStatusText.textContent = 'Hold to sing • Release to send';
-              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
-            }
-          }, 2600);
         }
       }, () => {});
     }
 
     quickDisconnectBtn.addEventListener('click', () => {
-      markReceiverQueueClosed();
-      stopRelayLoops();
-      purgeRecordingState();
-      if (boundRole === 'sender') wipeSenderTraces();
-      boundRole = null;
-      channelCode = '';
-      isPaired = false;
-      isReceiverOnline = false;
-      lastReceiverHeartbeat = 0;
-      lastProcessedAlertTs = 0;
-      hasSeenInitialChannelSnap = false;
-      setRequestStatusUI('idle');
-      saveBinding();
-      openSecretView();
-      showToast('Disconnected • Reconnect anytime with ' + FIXED_PAIRING_CODE);
+      markReceiverQueueClosed(); stopRelayLoops(); purgeRecordingState(); wipeSenderTraces();
+      boundRole = null; channelCode = ''; isPaired = false; isReceiverOnline = false;
+      lastReceiverHeartbeat = 0; lastProcessedAlertTs = 0; hasSeenInitialChannelSnap = false;
+      setRequestStatusUI('idle'); saveBinding(); openSecretView();
+      showToast('Disconnected');
     });
 
     const STATIONS = {
-      '91.1': { name: 'RADIO CITY 91.1', tagline: 'Eclectic Hits & Beats • 24/7 Live Stream', rssi: '94%', streams: ['https://stream.radioparadise.com/mp3-128', 'https://stream.nightride.fm/chillsynth.mp3'] },
-      '93.5': { name: 'RED FM 93.5', tagline: 'Upbeat Synth & Modern Hits • 24/7 Live', rssi: '97%', streams: ['https://stream.nightride.fm/nightride.mp3', 'https://stream.radioparadise.com/rock-128'] },
-      '94.3': { name: 'RADIO ONE 94.3', tagline: 'International Global Mix • 24/7 Live Stream', rssi: '89%', streams: ['https://stream.radioparadise.com/world-etc-128', 'https://stream.radioparadise.com/mp3-128'] },
-      '98.3': { name: 'RADIO MIRCHI 98.3', tagline: 'Global & Desi Fusion • 24/7 Live Stream', rssi: '98%', streams: ['https://stream.radioparadise.com/world-etc-128', 'https://stream.nightride.fm/chillsynth.mp3'] },
-      '101.9': { name: 'AIR RAINBOW 101.9', tagline: 'Mellow Melodies & Vocals • 24/7 Live', rssi: '92%', streams: ['https://stream.radioparadise.com/mellow-128', 'https://stream.nightride.fm/chillsynth.mp3'] },
-      '102.8': { name: 'AIR VIVIDH BHARATI', tagline: 'Chill Classics & Acoustic • 24/7 Live', rssi: '88%', streams: ['https://stream.nightride.fm/chillsynth.mp3', 'https://stream.radioparadise.com/mellow-128'] },
-      '104.0': { name: 'FEVER 104 FM', tagline: 'Upbeat Rock & Energy • 24/7 Live Stream', rssi: '95%', streams: ['https://stream.radioparadise.com/rock-128', 'https://stream.nightride.fm/nightride.mp3'] },
-      '106.4': { name: 'MAGIC FM 106.4', tagline: 'Night Drive & Retro Classics • 24/7 Live', rssi: '91%', streams: ['https://stream.nightride.fm/horrorsynth.mp3', 'https://stream.radioparadise.com/mellow-128'] }
+      '91.1': { name: 'RADIO CITY 91.1', tagline: 'Eclectic Hits & Beats', rssi: '94%', streams: ['https://stream.radioparadise.com/mp3-128'] },
+      '93.5': { name: 'RED FM 93.5', tagline: 'Upbeat Synth & Hits', rssi: '97%', streams: ['https://stream.nightride.fm/nightride.mp3'] },
+      '94.3': { name: 'RADIO ONE 94.3', tagline: 'Global Mix', rssi: '89%', streams: ['https://stream.radioparadise.com/world-etc-128'] },
+      '98.3': { name: 'RADIO MIRCHI 98.3', tagline: 'Global & Desi Fusion', rssi: '98%', streams: ['https://stream.radioparadise.com/world-etc-128'] },
+      '101.9': { name: 'AIR RAINBOW 101.9', tagline: 'Mellow Melodies', rssi: '92%', streams: ['https://stream.radioparadise.com/mellow-128'] },
+      '102.8': { name: 'AIR VIVIDH BHARATI', tagline: 'Chill Classics', rssi: '88%', streams: ['https://stream.nightride.fm/chillsynth.mp3'] },
+      '104.0': { name: 'FEVER 104 FM', tagline: 'Upbeat Rock', rssi: '95%', streams: ['https://stream.radioparadise.com/rock-128'] },
+      '106.4': { name: 'MAGIC FM 106.4', tagline: 'Night Drive', rssi: '91%', streams: ['https://stream.nightride.fm/horrorsynth.mp3'] }
     };
     const STATION_FREQS = Object.keys(STATIONS).map(Number).sort((a, b) => a - b);
 
-    function ensureStaticOscillator() {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx) audioCtx = new AudioContextClass();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      if (!staticNode) {
-        const bufferSize = audioCtx.sampleRate * 2;
-        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const output = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
-        staticNode = audioCtx.createBufferSource();
-        staticNode.buffer = noiseBuffer;
-        staticNode.loop = true;
-        const filter = audioCtx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 1100;
-        filter.Q.value = 0.8;
-        staticGain = audioCtx.createGain();
-        staticGain.gain.value = 0.0;
-        staticNode.connect(filter);
-        filter.connect(staticGain);
-        staticGain.connect(audioCtx.destination);
-        staticNode.start();
-      }
+    function turnRadioOn() {
+      isRadioOn = true; powerBtnLabel.textContent = 'Turn Radio Off'; audioStatusLabel.textContent = 'LIVE ON AIR';
+      const st = STATIONS[currentFreq.toFixed(1)];
+      if (st && st.streams[0]) { streamAudio.src = st.streams[0]; streamAudio.muted = isMuted; streamAudio.play().catch(() => {}); }
     }
-
-    function setStaticLevel(level) {
-      if (!isRadioOn || isMuted) {
-        if (staticGain && audioCtx) staticGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
-        return;
-      }
-      try {
-        ensureStaticOscillator();
-        staticGain.gain.setTargetAtTime(level, audioCtx.currentTime, 0.05);
-      } catch (e) {}
+    function turnRadioOff() {
+      isRadioOn = false; powerBtnLabel.textContent = 'Turn Radio On'; audioStatusLabel.textContent = 'STANDBY';
+      try { streamAudio.pause(); streamAudio.removeAttribute('src'); } catch (e) {}
     }
-
-    function playStationUrl(formattedFreq, attemptIndex) {
-      const station = STATIONS[formattedFreq];
-      if (!station || !station.streams || attemptIndex >= station.streams.length) {
-        setStaticLevel(0.045);
-        audioStatusLabel.textContent = 'SIGNAL WEAK';
-        return;
-      }
-      activeStreamFreq = formattedFreq;
-      activeStreamAttempt = attemptIndex;
-      setStaticLevel(0.02);
-      audioStatusLabel.textContent = attemptIndex === 0 ? 'TUNING...' : 'ALT CARRIER...';
-      streamAudio.src = station.streams[attemptIndex];
-      const p = streamAudio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          if (isRadioOn && activeStreamFreq === formattedFreq) playStationUrl(formattedFreq, attemptIndex + 1);
-        });
-      }
-    }
-
-    streamAudio.addEventListener('playing', () => {
-      if (!isRadioOn) return;
-      setStaticLevel(0.0);
-      audioStatusLabel.textContent = isMuted ? 'MUTED' : 'LIVE ON AIR';
-    });
-    streamAudio.addEventListener('waiting', () => {
-      if (!isRadioOn) return;
-      setStaticLevel(0.015);
-      audioStatusLabel.textContent = 'BUFFERING...';
-    });
-    streamAudio.addEventListener('error', () => {
-      if (!isRadioOn) return;
-      const formatted = currentFreq.toFixed(1);
-      const station = STATIONS[formatted];
-      if (station && activeStreamFreq === formatted && activeStreamAttempt + 1 < station.streams.length) {
-        playStationUrl(formatted, activeStreamAttempt + 1);
-      } else {
-        setStaticLevel(0.045);
-        audioStatusLabel.textContent = 'SIGNAL WEAK';
-      }
-    });
-
-    function syncRadioAudio() {
-      streamAudio.muted = isMuted;
-      if (!isRadioOn) {
-        try { streamAudio.pause(); streamAudio.removeAttribute('src'); streamAudio.load(); } catch (e) {}
-        activeStreamFreq = '';
-        activeStreamAttempt = 0;
-        if (staticNode) {
-          try { staticNode.stop(); staticNode.disconnect(); } catch (e) {}
-          staticNode = null;
-          staticGain = null;
-        }
-        powerBtnLabel.textContent = 'Turn Radio On';
-        audioStatusLabel.textContent = 'STANDBY';
-        playIcon.innerHTML = '<path d="M8 5v14l11-7z" />';
-        return;
-      }
-      powerBtnLabel.textContent = 'Turn Radio Off';
-      playIcon.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" />';
-      const formatted = currentFreq.toFixed(1);
-      const station = STATIONS[formatted];
-      if (station && station.streams && station.streams.length) {
-        if (activeStreamFreq !== formatted) playStationUrl(formatted, 0);
-        else if (streamAudio.paused) streamAudio.play().catch(() => {});
-        else { setStaticLevel(0.0); audioStatusLabel.textContent = isMuted ? 'MUTED' : 'LIVE ON AIR'; }
-      } else {
-        if (activeStreamFreq !== '') {
-          try { streamAudio.pause(); streamAudio.removeAttribute('src'); streamAudio.load(); } catch (e) {}
-          activeStreamFreq = '';
-          activeStreamAttempt = 0;
-        }
-        setStaticLevel(0.045);
-        audioStatusLabel.textContent = isMuted ? 'MUTED' : 'STATIC NOISE';
-      }
-    }
-
-    function turnRadioOn() { isRadioOn = true; if (STATIONS[currentFreq.toFixed(1)]) playStationUrl(currentFreq.toFixed(1), 0); syncRadioAudio(); }
-    function turnRadioOff() { isRadioOn = false; syncRadioAudio(); }
 
     function renderStationDirectory() {
       stationListContainer.innerHTML = '';
-      STATION_FREQS.forEach(freqNum => {
-        const key = freqNum.toFixed(1);
-        const st = STATIONS[key];
-        const isActive = Math.abs(currentFreq - freqNum) < 0.05;
+      STATION_FREQS.forEach((f) => {
+        const key = f.toFixed(1), st = STATIONS[key], active = Math.abs(currentFreq - f) < 0.05;
         const row = document.createElement('button');
         row.type = 'button';
-        row.className = isActive
-          ? 'w-full px-2.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between text-left transition'
-          : 'w-full px-2.5 py-2 rounded-xl hover:bg-slate-900 border border-transparent flex items-center justify-between text-left transition';
-        row.innerHTML = `<div class="flex items-center gap-2.5 min-w-0"><span class="font-mono-tech text-xs font-bold ${isActive ? 'text-amber-300' : 'text-slate-300'}">${key}</span><span class="text-xs font-medium ${isActive ? 'text-slate-100' : 'text-slate-400'} truncate">${st.name}</span></div><span class="text-[10px] font-mono-tech ${isActive ? 'text-amber-400' : 'text-slate-500'} shrink-0">${st.rssi}</span>`;
+        row.className = active ? 'w-full px-2.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between text-left' : 'w-full px-2.5 py-2 rounded-xl hover:bg-slate-900 border border-transparent flex items-center justify-between text-left';
+        row.innerHTML = `<span class="font-mono-tech text-xs font-bold ${active ? 'text-amber-300' : 'text-slate-300'}">${key} • ${st.name}</span><span class="text-[10px] font-mono-tech text-slate-500">${st.rssi}</span>`;
         row.addEventListener('click', () => updateFrequency(key));
         stationListContainer.appendChild(row);
       });
     }
 
-    function updateFavoriteIcon(formattedFreq) {
-      if (favorites.has(formattedFreq)) {
-        favStarIcon.setAttribute('fill', 'currentColor');
-        favStationBtn.className = 'p-1 -mr-1 text-amber-400 hover:scale-110 active:scale-95 transition';
-      } else {
-        favStarIcon.setAttribute('fill', 'none');
-        favStarIcon.setAttribute('stroke', 'currentColor');
-        favStarIcon.setAttribute('stroke-width', '2');
-        favStationBtn.className = 'p-1 -mr-1 text-slate-500 hover:text-amber-400 active:scale-95 transition';
-      }
-    }
-
     function updateFrequency(val) {
-      const clamped = Math.min(108.0, Math.max(87.5, parseFloat(val)));
-      currentFreq = parseFloat(clamped.toFixed(1));
-      const formatted = currentFreq.toFixed(1);
-      freqDisplay.textContent = formatted;
-      freqSlider.value = formatted;
-      updateFavoriteIcon(formatted);
-      const station = STATIONS[formatted];
-      if (station) {
-        stationNameDisplay.textContent = station.name;
-        stationTagline.textContent = station.tagline;
-        signalText.textContent = 'RSSI ' + station.rssi;
-        sigBar4.className = 'w-1 h-4.5 bg-emerald-400 rounded-sm';
-      } else {
-        stationNameDisplay.textContent = 'FM BAND II';
-        stationTagline.textContent = 'Untuned Frequency • Analog Static';
-        signalText.textContent = 'RSSI 42%';
-        sigBar4.className = 'w-1 h-4.5 bg-slate-700 rounded-sm';
-      }
-      presetBtns.forEach(btn => {
-        const spans = btn.querySelectorAll('span');
-        if (btn.dataset.freq === formatted) {
-          btn.className = 'preset-btn py-2 px-1 rounded-xl bg-amber-500/20 border border-amber-500/50 flex flex-col items-center gap-0.5 transition';
-          if (spans[0]) spans[0].className = 'text-xs font-mono-tech font-bold text-amber-300';
-          if (spans[1]) spans[1].className = 'text-[9px] text-amber-400/80 truncate max-w-full';
-        } else {
-          btn.className = 'preset-btn py-2 px-1 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 flex flex-col items-center gap-0.5 transition';
-          if (spans[0]) spans[0].className = 'text-xs font-mono-tech font-semibold text-slate-300';
-          if (spans[1]) spans[1].className = 'text-[9px] text-slate-500 truncate max-w-full';
-        }
-      });
+      currentFreq = parseFloat(Math.min(108.0, Math.max(87.5, parseFloat(val))).toFixed(1));
+      const key = currentFreq.toFixed(1), st = STATIONS[key];
+      freqDisplay.textContent = key; freqSlider.value = key;
+      stationNameDisplay.textContent = st ? st.name : 'FM BAND II';
+      stationTagline.textContent = st ? st.tagline : 'Analog Static';
+      signalText.textContent = st ? 'RSSI ' + st.rssi : 'RSSI 42%';
       renderStationDirectory();
-      if (isRadioOn) syncRadioAudio();
-    }
-
-    function seekStation(direction) {
-      if (direction > 0) {
-        const next = STATION_FREQS.find(f => f > currentFreq + 0.01);
-        updateFrequency(next !== undefined ? next : STATION_FREQS[0]);
-      } else {
-        const prevList = STATION_FREQS.filter(f => f < currentFreq - 0.01);
-        updateFrequency(prevList.length ? prevList[prevList.length - 1] : STATION_FREQS[STATION_FREQS.length - 1]);
-      }
+      if (isRadioOn) turnRadioOn();
     }
 
     freqSlider.addEventListener('input', (e) => updateFrequency(e.target.value));
     stepDownBtn.addEventListener('click', () => updateFrequency(currentFreq - 0.1));
     stepUpBtn.addEventListener('click', () => updateFrequency(currentFreq + 0.1));
-    seekPrevBtn.addEventListener('click', () => seekStation(-1));
-    seekNextBtn.addEventListener('click', () => seekStation(1));
-    presetBtns.forEach(btn => btn.addEventListener('click', () => updateFrequency(btn.dataset.freq)));
+    seekPrevBtn.addEventListener('click', () => updateFrequency(STATION_FREQS[(STATION_FREQS.indexOf(currentFreq) - 1 + STATION_FREQS.length) % STATION_FREQS.length] || 98.3));
+    seekNextBtn.addEventListener('click', () => updateFrequency(STATION_FREQS[(STATION_FREQS.indexOf(currentFreq) + 1) % STATION_FREQS.length] || 98.3));
+    presetBtns.forEach((b) => b.addEventListener('click', () => updateFrequency(b.dataset.freq)));
     toggleStaticBtn.addEventListener('click', () => isRadioOn ? turnRadioOff() : turnRadioOn());
-
+    speakerToggleBtn.addEventListener('click', () => { isMuted = !isMuted; streamAudio.muted = isMuted; });
     favStationBtn.addEventListener('click', () => {
-      const key = currentFreq.toFixed(1);
-      if (favorites.has(key)) { favorites.delete(key); showToast('Removed ' + key + ' from Favorites'); }
-      else { favorites.add(key); showToast('Saved ' + key + ' to Favorites'); }
+      const k = currentFreq.toFixed(1);
+      if (favorites.has(k)) favorites.delete(k); else favorites.add(k);
       try { localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites])); } catch (e) {}
-      updateFavoriteIcon(key);
+      showToast('Updated Favorites');
     });
-
     sleepTimerBtn.addEventListener('click', () => {
       const cycle = [0, 15, 30, 60];
       sleepMinutes = cycle[(cycle.indexOf(sleepMinutes) + 1) % cycle.length];
       clearTimeout(sleepTimeoutId);
-      if (sleepMinutes === 0) {
-        sleepTimerBtn.textContent = 'SLEEP: OFF';
-        sleepTimerBtn.classList.replace('text-amber-300', 'text-slate-300');
-      } else {
-        sleepTimerBtn.textContent = 'SLEEP: ' + sleepMinutes + 'M';
-        sleepTimerBtn.classList.replace('text-slate-300', 'text-amber-300');
-        sleepTimeoutId = setTimeout(() => { turnRadioOff(); sleepMinutes = 0; sleepTimerBtn.textContent = 'SLEEP: OFF'; }, sleepMinutes * 60000);
-      }
-    });
-
-    speakerToggleBtn.addEventListener('click', () => {
-      isMuted = !isMuted;
-      speakerIcon.classList.toggle('text-amber-400', !isMuted);
-      speakerIcon.classList.toggle('text-slate-400', isMuted);
-      if (isRadioOn) syncRadioAudio();
+      sleepTimerBtn.textContent = sleepMinutes ? 'SLEEP: ' + sleepMinutes + 'M' : 'SLEEP: OFF';
+      if (sleepMinutes) sleepTimeoutId = setTimeout(() => { turnRadioOff(); sleepMinutes = 0; sleepTimerBtn.textContent = 'SLEEP: OFF'; }, sleepMinutes * 60000);
     });
 
     secretTriggerBadge.addEventListener('click', () => {
@@ -1133,252 +679,112 @@
       else { isStereoMode = !isStereoMode; stereoModeText.textContent = isStereoMode ? 'STEREO' : 'MONO'; }
     });
 
-    function hideAllSecretSubPanels() {
-      connectDevicesCard.classList.add('hidden');
-      senderView.classList.add('hidden');
-      receiverView.classList.add('hidden');
-    }
-
     function openSecretView() {
-      turnRadioOff();
-      radioView.classList.add('hidden');
-      secretView.classList.remove('hidden');
-      hideAllSecretSubPanels();
-
+      turnRadioOff(); radioView.classList.add('hidden'); secretView.classList.remove('hidden');
+      connectDevicesCard.classList.add('hidden'); senderView.classList.add('hidden'); receiverView.classList.add('hidden');
       if (!boundRole || !channelCode || !isPaired) {
-        refreshConnectionUI();
-        generatedPairingCode.textContent = FIXED_PAIRING_CODE;
-        inputSenderCode.value = '';
-        selectSetupTab('receiver');
-        connectDevicesCard.classList.remove('hidden');
-        return;
+        refreshConnectionUI(); generatedPairingCode.textContent = FIXED_PAIRING_CODE; inputSenderCode.value = '';
+        selectSetupTab('receiver'); connectDevicesCard.classList.remove('hidden'); return;
       }
-
-      if (boundRole === 'sender') {
-        senderView.classList.remove('hidden');
-        refreshConnectionUI();
-        startSenderPresenceCheck();
-        return;
-      }
-
-      if (boundRole === 'receiver') {
-        receiverActiveCodeDisplay.textContent = channelCode;
-        receiverView.classList.remove('hidden');
-        refreshConnectionUI();
-        renderInboxFromStorage();
-        startReceiverSyncLoop();
-      }
+      if (boundRole === 'sender') { senderView.classList.remove('hidden'); refreshConnectionUI(); startSenderPresenceCheck(); }
+      else { receiverActiveCodeDisplay.textContent = channelCode; receiverView.classList.remove('hidden'); refreshConnectionUI(); renderInboxFromStorage(); startReceiverSyncLoop(); }
     }
 
     let activeAudioPlayer = null;
     function lockBackToRadio() {
-      if (activeAudioPlayer) { activeAudioPlayer.pause(); activeAudioPlayer.src = ''; activeAudioPlayer = null; }
-      markReceiverQueueClosed();
-      stopRelayLoops();
-      purgeRecordingState();
-      if (boundRole === 'sender') wipeSenderTraces();
-      hideAllSecretSubPanels();
-      updateFrequency(98.3);
-      secretView.classList.add('hidden');
-      radioView.classList.remove('hidden');
+      if (activeAudioPlayer) { activeAudioPlayer.pause(); activeAudioPlayer = null; }
+      markReceiverQueueClosed(); stopRelayLoops(); purgeRecordingState(); wipeSenderTraces();
+      updateFrequency(98.3); secretView.classList.add('hidden'); radioView.classList.remove('hidden');
       if (boundRole === 'sender' && isPaired && channelCode) startSenderPresenceCheck();
     }
-
     panicLockBtn.addEventListener('click', lockBackToRadio);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && !secretView.classList.contains('hidden')) lockBackToRadio();
-    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !secretView.classList.contains('hidden')) lockBackToRadio(); });
 
     function selectSetupTab(tab) {
-      if (tab === 'receiver') {
-        tabReceiverSetup.className = 'py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition';
-        tabSenderSetup.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
-        optionReceiverBox.classList.remove('hidden');
-        optionSenderBox.classList.add('hidden');
-      } else {
-        tabSenderSetup.className = 'py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition';
-        tabReceiverSetup.className = 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 transition';
-        optionSenderBox.classList.remove('hidden');
-        optionReceiverBox.classList.add('hidden');
-        inputSenderCode.value = '';
-        inputSenderCode.focus();
-      }
+      const isR = tab === 'receiver';
+      tabReceiverSetup.className = isR ? 'py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition' : 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 transition';
+      tabSenderSetup.className = !isR ? 'py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition' : 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 transition';
+      optionReceiverBox.classList.toggle('hidden', !isR);
+      optionSenderBox.classList.toggle('hidden', isR);
+      if (!isR) { inputSenderCode.value = ''; inputSenderCode.focus(); }
     }
 
     tabReceiverSetup.addEventListener('click', () => selectSetupTab('receiver'));
     tabSenderSetup.addEventListener('click', () => selectSetupTab('sender'));
     copyCodeBtn.addEventListener('click', () => copyToClipboard(FIXED_PAIRING_CODE));
     receiverCopyCodeBtn.addEventListener('click', () => copyToClipboard(channelCode));
+    senderGoSetupBtn.addEventListener('click', () => { openSecretView(); selectSetupTab('sender'); });
 
     saveReceiverSetupBtn.addEventListener('click', async () => {
-      if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
-      }
-      saveReceiverSetupBtn.disabled = true;
-      saveReceiverSetupBtn.textContent = 'Opening...';
+      if (!db) { showToast('Add Firebase keys in index.html'); return; }
+      saveReceiverSetupBtn.disabled = true; saveReceiverSetupBtn.textContent = 'Opening...';
       try {
-        if (isFirebaseConfigured()) {
-          await withTimeout(
-            setDoc(channelDocRef(FIXED_PAIRING_CODE), {
-              queueActive: true,
-              queueOpenedAt: Date.now(),
-              receiverReadyAt: Date.now(),
-              updatedAt: Date.now()
-            }, { merge: true }),
-            8000
-          );
-        }
-        boundRole = 'receiver';
-        channelCode = FIXED_PAIRING_CODE;
-        isPaired = true;
-        saveBinding();
-        openSecretView();
+        await withTimeout(setDoc(channelDocRef(FIXED_PAIRING_CODE), { queueActive: true, queueOpenedAt: Date.now(), receiverReadyAt: Date.now(), updatedAt: Date.now() }, { merge: true }), 8000);
+        boundRole = 'receiver'; channelCode = FIXED_PAIRING_CODE; isPaired = true; saveBinding(); openSecretView();
       } catch (e) {
-        showToast(e && e.message === 'FIRESTORE_TIMEOUT' ? 'Firestore timed out • Check rules/config' : 'Queue error • Check config');
+        showToast(e && e.message === 'TIMEOUT' ? 'Firestore timed out • Check rules' : 'Permission denied • Check rules');
       } finally {
-        saveReceiverSetupBtn.disabled = false;
-        saveReceiverSetupBtn.textContent = 'Open Song Queue';
+        saveReceiverSetupBtn.disabled = false; saveReceiverSetupBtn.textContent = 'Open Song Queue';
       }
     });
 
     connectSenderDeviceBtn.addEventListener('click', async () => {
       const code = inputSenderCode.value.trim().toUpperCase();
-      if (!code) { showToast('Enter Track Request Code'); return; }
-      if (code.length < 4) { showToast('Enter valid Track ID'); return; }
-      if (!isFirebaseConfigured()) { showToast('Add Firebase keys in index.html'); return; }
-
-      connectSenderDeviceBtn.disabled = true;
-      connectSenderDeviceBtn.textContent = 'Checking Queue...';
+      if (!code || code.length < 4) { showToast('Enter valid Track ID'); return; }
+      if (!db) { showToast('Add Firebase keys in index.html'); return; }
+      connectSenderDeviceBtn.disabled = true; connectSenderDeviceBtn.textContent = 'Checking...';
       try {
         const snap = await withTimeout(getDoc(channelDocRef(code)), 8000);
-        const data = snap.exists() ? snap.data() : null;
-        const readyAt = Number(data?.receiverReadyAt || 0);
-        const isQueueOpen = Boolean(data?.queueActive) && (Date.now() - readyAt) < QUEUE_TTL_MS;
-
-        if (!isQueueOpen) {
-          showToast('Open Song Queue on receiver first');
-          return;
+        const d = snap.exists() ? snap.data() : null;
+        if (!d || !d.queueActive || (Date.now() - Number(d.receiverReadyAt || 0)) >= QUEUE_TTL_MS) {
+          showToast('Open Song Queue on receiver first'); return;
         }
-
-        boundRole = 'sender';
-        channelCode = code;
-        isPaired = true;
-        saveBinding();
-        wipeSenderTraces();
-        openSecretView();
+        boundRole = 'sender'; channelCode = code; isPaired = true; saveBinding(); wipeSenderTraces(); openSecretView();
         showToast('Linked to ' + code);
       } catch (e) {
-        showToast(e && e.message === 'FIRESTORE_TIMEOUT' ? 'Queue check timed out' : 'Unable to verify queue');
+        showToast('Unable to verify queue');
       } finally {
-        connectSenderDeviceBtn.disabled = false;
-        connectSenderDeviceBtn.textContent = 'Link Song Request';
+        connectSenderDeviceBtn.disabled = false; connectSenderDeviceBtn.textContent = 'Link Song Request';
       }
     });
 
-    inputSenderCode.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); connectSenderDeviceBtn.click(); }
-    });
-
-    senderGoSetupBtn.addEventListener('click', () => { openSecretView(); selectSetupTab('sender'); });
-
-    let mediaRecorder = null;
-    let recordingStream = null;
-    let audioChunks = [];
-    let isRecording = false;
-    let recordStartMs = 0;
-
+    let mediaRecorder = null, recordingStream = null, audioChunks = [], isRecording = false, recordStartMs = 0;
     function purgeRecordingState() {
       isRecording = false;
-      if (recordingStream) { recordingStream.getTracks().forEach(t => t.stop()); recordingStream = null; }
-      mediaRecorder = null;
-      audioChunks = [];
-      pttPulseRing.classList.add('hidden');
-      pttLabel.textContent = 'START SINGING';
-      pttSpeakBtn.classList.remove('border-rose-500', 'shadow-[0_0_35px_rgba(244,63,94,0.4)]');
+      if (recordingStream) { recordingStream.getTracks().forEach((t) => t.stop()); recordingStream = null; }
+      mediaRecorder = null; audioChunks = [];
+      pttPulseRing.classList.add('hidden'); pttLabel.textContent = 'START SINGING';
+      pttSpeakBtn.classList.remove('border-rose-500');
     }
 
     async function startSpeaking(e) {
       if (e) e.preventDefault();
       if (isRecording || boundRole !== 'sender' || !isPaired || !channelCode) return;
-
       try {
-        recordingStream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, sampleRate: 48000, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-        });
-        audioChunks = [];
-        recordStartMs = Date.now();
-        isRecording = true;
-
-        const mimeTypes = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'];
-        const supportedMime = mimeTypes.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) || '';
-
-        mediaRecorder = supportedMime
-          ? new MediaRecorder(recordingStream, { mimeType: supportedMime, audioBitsPerSecond: 24000 })
-          : new MediaRecorder(recordingStream, { audioBitsPerSecond: 24000 });
-
+        recordingStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        audioChunks = []; recordStartMs = Date.now(); isRecording = true;
+        mediaRecorder = new MediaRecorder(recordingStream, { audioBitsPerSecond: 24000 });
         mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) audioChunks.push(ev.data); };
-
         mediaRecorder.onstop = async () => {
-          const durationMs = Date.now() - recordStartMs;
-          const duration = Math.max(1, Math.round(durationMs / 1000));
-          const finalMime = mediaRecorder?.mimeType || supportedMime || 'audio/webm';
-          let blob = new Blob(audioChunks, { type: finalMime });
+          const durMs = Date.now() - recordStartMs;
+          let blob = new Blob(audioChunks, { type: mediaRecorder?.mimeType || 'audio/webm' });
           purgeRecordingState();
-
-          if (durationMs < 600 || blob.size < 400 || !isPaired || !channelCode) {
-            blob = null;
-            wipeSenderTraces();
-            senderStatusText.textContent = 'Hold longer to sing';
-            setTimeout(() => { senderStatusText.textContent = 'Hold to sing • Release to send'; }, 1500);
-            return;
-          }
-
+          if (durMs < 600 || blob.size < 400) { blob = null; wipeSenderTraces(); senderStatusText.textContent = 'Hold longer to sing'; return; }
           senderStatusText.textContent = 'Delivering...';
-          senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-amber-400 uppercase';
-
           try {
-            if (!isFirebaseConfigured()) throw new Error('MISSING_CONFIG');
-            await withTimeout(sendClipToFirestore(channelCode, blob, duration), 8000);
-            blob = null;
-            wipeSenderTraces();
-            setRequestStatusUI('queued');
-            showToast('On queue');
+            if (!db) throw new Error('NO_DB');
+            await withTimeout(sendClipToFirestore(channelCode, blob, Math.max(1, Math.round(durMs / 1000))), 8000);
+            setRequestStatusUI('queued'); showToast('On queue');
           } catch (err) {
-            blob = null;
-            wipeSenderTraces();
-            const msg = err && err.message === 'Clip too large'
-              ? 'Clip too long • Sing shorter'
-              : err && err.message === 'MISSING_CONFIG'
-                ? 'Add Firebase keys in index.html'
-                : 'Delivery failed • Check network';
-            senderStatusText.textContent = msg;
+            senderStatusText.textContent = err && err.message === 'NO_DB' ? 'Add Firebase keys in index.html' : 'Delivery failed • Check rules/network';
             senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-rose-400 uppercase';
+          } finally {
+            blob = null; wipeSenderTraces();
           }
-
-          setTimeout(() => {
-            if (clipRequestState === 'queued') {
-              senderStatusText.textContent = 'On queue';
-              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-amber-300 uppercase';
-            } else if (clipRequestState === 'received') {
-              senderStatusText.textContent = 'Your request received';
-              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
-            } else {
-              senderStatusText.textContent = 'Hold to sing • Release to send';
-              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
-            }
-          }, 2200);
         };
-
         mediaRecorder.start(150);
-        pttPulseRing.classList.remove('hidden');
-        pttLabel.textContent = 'SINGING...';
-        pttSpeakBtn.classList.add('border-rose-500', 'shadow-[0_0_35px_rgba(244,63,94,0.4)]');
-        senderStatusText.textContent = 'Recording • Release to deliver';
-        senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-rose-400 uppercase';
-      } catch (err) {
-        purgeRecordingState();
-        showToast('Microphone permission required');
-      }
+        pttPulseRing.classList.remove('hidden'); pttLabel.textContent = 'SINGING...'; pttSpeakBtn.classList.add('border-rose-500');
+      } catch (e) { purgeRecordingState(); showToast('Microphone permission required'); }
     }
 
     function stopSpeaking(e) {
@@ -1390,134 +796,68 @@
     pttSpeakBtn.addEventListener('pointerdown', startSpeaking);
     window.addEventListener('pointerup', stopSpeaking);
     window.addEventListener('pointercancel', stopSpeaking);
-    window.addEventListener('touchend', stopSpeaking);
 
-    function getSeenIds() {
-      try { const arr = JSON.parse(localStorage.getItem(SEEN_IDS_KEY) || '[]'); return new Set(Array.isArray(arr) ? arr : []); } catch (e) { return new Set(); }
-    }
-    function saveSeenIds(setObj) {
-      try { localStorage.setItem(SEEN_IDS_KEY, JSON.stringify([...setObj].slice(-200))); } catch (e) {}
-    }
-    function getStoredInbox() {
-      try { const list = JSON.parse(localStorage.getItem(INBOX_STORAGE_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; }
-    }
-    function saveStoredInbox(list) {
-      try { localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
-    }
-    function saveIncomingItemToInbox(item, shouldRender = true) {
-      const list = getStoredInbox();
-      if (!list.some(existing => existing.id === item.id)) { list.unshift(item); saveStoredInbox(list); }
-      if (shouldRender) renderInboxFromStorage();
+    function getSeenIds() { try { return new Set(JSON.parse(localStorage.getItem(SEEN_IDS_KEY) || '[]')); } catch (e) { return new Set(); } }
+    function saveSeenIds(s) { try { localStorage.setItem(SEEN_IDS_KEY, JSON.stringify([...s].slice(-200))); } catch (e) {} }
+    function getStoredInbox() { try { return JSON.parse(localStorage.getItem(INBOX_STORAGE_KEY) || '[]'); } catch (e) { return []; } }
+    function saveStoredInbox(l) { try { localStorage.setItem(INBOX_STORAGE_KEY, JSON.stringify(l)); } catch (e) {} }
+    function saveIncomingItemToInbox(item, render = true) {
+      const l = getStoredInbox();
+      if (!l.some((x) => x.id === item.id)) { l.unshift(item); saveStoredInbox(l); }
+      if (render) renderInboxFromStorage();
     }
 
     function renderInboxFromStorage() {
       if (boundRole !== 'receiver') return;
       const items = getStoredInbox();
-      if (!items.length) {
-        messagesList.innerHTML = '<div class="text-center py-10 text-xs text-slate-500">Waiting for requested songs...</div>';
-        return;
-      }
-
+      if (!items.length) { messagesList.innerHTML = '<div class="text-center py-10 text-xs text-slate-500">Waiting for requested songs...</div>'; return; }
       messagesList.innerHTML = '';
-      items.forEach(item => {
+      items.forEach((item) => {
         const card = document.createElement('div');
         card.className = 'p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3';
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0';
-        delBtn.title = 'Remove item';
-        delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
-
         const playBtn = document.createElement('button');
         playBtn.type = 'button';
-        playBtn.className = 'w-10 h-10 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0 transition';
+        playBtn.className = 'w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0';
         playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+        const label = document.createElement('div');
+        label.className = 'flex-1 text-xs font-mono-tech text-slate-200';
+        label.textContent = `Song Clip • ${item.duration || 1}s`;
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'px-2 py-1 text-xs text-rose-400';
+        delBtn.textContent = 'Delete';
 
-        const infoDiv = document.createElement('div');
-        infoDiv.className = 'flex-1 min-w-0';
-        infoDiv.innerHTML = `<div class="flex items-center justify-between text-[11px] mb-1"><span class="font-mono-tech font-semibold text-slate-200">Song Clip • ${item.duration || 1}s</span><span class="text-slate-500">${formatTime(item.createdAt)}</span></div><div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="progress-fill h-full bg-amber-400 w-0 transition-all duration-150"></div></div>`;
-
-        const progressFill = infoDiv.querySelector('.progress-fill');
-        let itemAudio = null;
-        let objectUrl = null;
-
+        let audio = null;
         playBtn.addEventListener('click', async () => {
-          if (itemAudio && !itemAudio.paused) {
-            itemAudio.pause();
-            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-            return;
-          }
-          if (activeAudioPlayer && activeAudioPlayer !== itemAudio) activeAudioPlayer.pause();
-          if (!itemAudio) {
-            objectUrl = dataUrlToBlobUrl(item.audioData);
-            itemAudio = new Audio(objectUrl);
-            itemAudio.volume = 1.0;
-            itemAudio.addEventListener('timeupdate', () => {
-              if (itemAudio.duration && isFinite(itemAudio.duration)) {
-                progressFill.style.width = ((itemAudio.currentTime / itemAudio.duration) * 100) + '%';
-              }
-            });
-            itemAudio.addEventListener('ended', async () => {
-              progressFill.style.width = '0%';
-              playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-              if (channelCode && isFirebaseConfigured()) {
+          if (!audio) {
+            audio = new Audio(item.audioData);
+            audio.addEventListener('ended', async () => {
+              if (db && channelCode) {
                 try {
-                  if (item.docId) await withTimeout(updateDoc(doc(db, 'fm_channels', channelCode, 'clips', item.docId), { heard: true }), 8000);
-                  await withTimeout(setDoc(channelDocRef(channelCode), { processedAt: Date.now() }, { merge: true }), 8000);
+                  if (item.docId) await updateDoc(doc(db, 'fm_channels', channelCode, 'clips', item.docId), { heard: true });
+                  await setDoc(channelDocRef(channelCode), { processedAt: Date.now() }, { merge: true });
                 } catch (e) {}
               }
             });
           }
-          activeAudioPlayer = itemAudio;
-          try {
-            await itemAudio.play();
-            playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-          } catch (err) {
-            showToast('Unable to play track');
-          }
+          if (activeAudioPlayer && activeAudioPlayer !== audio) activeAudioPlayer.pause();
+          activeAudioPlayer = audio;
+          audio.play().catch(() => showToast('Unable to play track'));
         });
-
         delBtn.addEventListener('click', () => {
-          if (itemAudio) { itemAudio.pause(); itemAudio = null; }
-          if (objectUrl && objectUrl.startsWith('blob:')) URL.revokeObjectURL(objectUrl);
-          saveStoredInbox(getStoredInbox().filter(m => m.id !== item.id));
+          if (audio) audio.pause();
+          saveStoredInbox(getStoredInbox().filter((m) => m.id !== item.id));
           renderInboxFromStorage();
         });
-
-        card.appendChild(playBtn);
-        card.appendChild(infoDiv);
-        card.appendChild(delBtn);
+        card.append(playBtn, label, delBtn);
         messagesList.appendChild(card);
       });
     }
 
     clearAllBtn.addEventListener('click', () => { saveStoredInbox([]); renderInboxFromStorage(); showToast('Queue Cleared'); });
 
-    function dataUrlToBlobUrl(dataUrl) {
-      try {
-        if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl;
-        const parts = dataUrl.split(',');
-        const mimeMatch = parts[0].match(/:(.*?);/);
-        let mime = mimeMatch ? mimeMatch[1] : 'audio/webm';
-        if (!mime.startsWith('audio/')) mime = mime.includes('mp4') ? 'audio/mp4' : 'audio/webm';
-        const binary = atob(parts[1]);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        return URL.createObjectURL(new Blob([bytes], { type: mime }));
-      } catch (e) { return dataUrl; }
-    }
-
-    function formatTime(ts) {
-      if (!ts) return '';
-      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
     loadBinding();
-    if (boundRole === 'sender') {
-      wipeSenderTraces();
-      if (isPaired && channelCode) startSenderPresenceCheck();
-    }
+    if (boundRole === 'sender') { wipeSenderTraces(); if (isPaired && channelCode) startSenderPresenceCheck(); }
     updateFrequency(98.3);
   </script>
 </body>
