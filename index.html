@@ -37,7 +37,6 @@
     }
     button svg, button span {
       pointer-events: none;
-      
     }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -343,7 +342,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- SUB-PANEL 2: SENDER VIEW (HOLD TO SING -> AUTO-DELIVERS ON RELEASE) -->
+    <!-- SUB-PANEL 2: SENDER VIEW (ZERO TRACE — ONLY LIVE STATUS TOASTS)     -->
     <!-- =================================================================== -->
     <div id="senderView" class="hidden flex flex-col items-center justify-center py-4 gap-4">
 
@@ -363,7 +362,7 @@
         </button>
       </div>
 
-      <!-- Shown ALWAYS once paired — release delivers immediately without any Send button -->
+      <!-- Shown ALWAYS once paired — release delivers immediately, zero saved clips -->
       <div id="senderConnectedBox" class="hidden flex flex-col items-center justify-center py-4 gap-6 w-full">
         <div class="h-6 flex items-center justify-center">
           <span id="senderStatusText" class="text-xs font-mono-tech tracking-wider text-slate-400 uppercase">Hold to sing • Release to send</span>
@@ -447,6 +446,7 @@
     let pollTimerId = null;
     let heartbeatTimerId = null;
     let lastReceiverHeartbeat = 0;
+    let lastProcessedAlertTs = 0; // In-memory only (zero trace on sender)
 
     // --- 2. RADIO STATE ---
     let currentFreq = 98.3;
@@ -543,7 +543,7 @@
       toastBanner.textContent = msg;
       toastBanner.classList.remove('opacity-0');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastBanner.classList.add('opacity-0'), 2200);
+      toastTimer = setTimeout(() => toastBanner.classList.add('opacity-0'), 2400);
     }
 
     function copyToClipboard(text) {
@@ -667,10 +667,13 @@
       }
     }
 
-    // --- 6. CLOUD RELAY ENGINE (BINARY ATTACHMENT UPLOAD FOR AUDIO + JSON HEARTBEAT) ---
+    // --- 6. CLOUD RELAY ENGINE (CORS-SAFE TEXT/PLAIN + BINARY UPLOAD) ---
     async function publishRelayEvent(topic, payloadObj) {
       const response = await fetch(RELAY_BASE + '/' + encodeURIComponent(topic), {
         method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain'
+        },
         body: JSON.stringify(payloadObj)
       });
       if (!response.ok) {
@@ -817,6 +820,8 @@
         try {
           const outerEvents = await fetchRelayRawLines(channelTopic, '2m');
           let latestTs = 0;
+          let latestProcessedTs = 0;
+
           for (const outer of outerEvents) {
             if (!outer.message) continue;
             try {
@@ -824,13 +829,31 @@
               if (inner && inner.type === 'RECEIVER_READY' && inner.ts > latestTs) {
                 latestTs = inner.ts;
               }
+              if (inner && inner.type === 'CLIP_PROCESSED' && inner.ts > latestProcessedTs) {
+                latestProcessedTs = inner.ts;
+              }
             } catch (e) {}
           }
+
           if (latestTs > 0) {
             lastReceiverHeartbeat = latestTs;
           }
           isReceiverOnline = (Date.now() - lastReceiverHeartbeat) < 35000;
           refreshConnectionUI();
+
+          if (latestProcessedTs > lastProcessedAlertTs) {
+            const isFirstCheck = (lastProcessedAlertTs === 0);
+            lastProcessedAlertTs = latestProcessedTs;
+            if (!isFirstCheck) {
+              senderStatusText.textContent = 'Request Processed';
+              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
+              showToast('Request Processed');
+              setTimeout(() => {
+                senderStatusText.textContent = 'Hold to sing • Release to send';
+                senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
+              }, 2600);
+            }
+          }
         } catch (e) {}
       };
 
@@ -850,6 +873,7 @@
       isPaired = false;
       isReceiverOnline = false;
       lastReceiverHeartbeat = 0;
+      lastProcessedAlertTs = 0;
       saveBinding();
       openSecretView();
       showToast('Disconnected');
@@ -1339,7 +1363,12 @@
       saveReceiverSetupBtn.textContent = 'Opening...';
       try {
         const topic = await deriveTopicFromCode(draftPairingCode);
-        await publishRelayEvent(topic, { type: 'RECEIVER_READY', ts: Date.now() });
+        try {
+          await publishRelayEvent(topic, { type: 'RECEIVER_READY', ts: Date.now() });
+        } catch (netErr) {
+          console.error('Initial heartbeat failed:', netErr);
+          showToast('Opened (sync error: ' + (netErr.message || 'blocked') + ')');
+        }
         boundRole = 'receiver';
         channelCode = draftPairingCode;
         channelTopic = topic;
@@ -1347,9 +1376,8 @@
         draftPairingCode = '';
         saveBinding();
         openSecretView();
-        showToast('Song Queue open');
       } catch (e) {
-        showToast('Check internet connection');
+        showToast('Error: ' + (e.message || 'Check connection'));
       } finally {
         saveReceiverSetupBtn.disabled = false;
         saveReceiverSetupBtn.textContent = 'Open Song Queue';
@@ -1509,8 +1537,9 @@
             await uploadBinaryAudioClip(channelTopic, blob, duration, Date.now());
             blob = null;
             wipeSenderTraces();
-            senderStatusText.textContent = isReceiverOnline ? 'Delivered to 107.7 FM' : 'Delivered to Queue';
+            senderStatusText.textContent = isReceiverOnline ? 'Song request sent' : 'Queued for 107.7 FM';
             senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
+            showToast('Song request sent');
           } catch (err) {
             blob = null;
             wipeSenderTraces();
@@ -1656,6 +1685,12 @@
             itemAudio.addEventListener('ended', () => {
               progressFill.style.width = '0%';
               playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+              if (channelTopic) {
+                publishRelayEvent(channelTopic, {
+                  type: 'CLIP_PROCESSED',
+                  ts: Date.now()
+                }).catch(() => {});
+              }
             });
           }
 
@@ -1724,10 +1759,6 @@
     loadBinding();
     if (boundRole === 'sender') wipeSenderTraces();
     updateFrequency(98.3);
-    
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
-<script>eruda.init();</script>
-
 </body>
 </html>
