@@ -218,10 +218,10 @@
         <div class="space-y-1.5">
           <span class="text-[11px] font-medium text-slate-400">Track Request Code</span>
           <div class="flex items-center gap-2">
-            <div id="generatedPairingCode" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono-tech text-lg font-extrabold tracking-widest text-amber-300 text-center select-all">DR39</div>
+            <input id="generatedPairingCode" type="text" maxlength="10" placeholder="" autocomplete="off" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 font-mono-tech text-lg font-extrabold uppercase tracking-widest text-amber-300 text-center focus:outline-none focus:border-amber-500" />
             <button id="copyCodeBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 active:scale-95 transition">Copy</button>
           </div>
-          <p class="text-[11px] text-slate-500">Permanent Track ID. Reconnect anytime using DR39.</p>
+          <p class="text-[11px] text-slate-500">Leave blank to open a fresh empty queue.</p>
         </div>
         <button id="saveReceiverSetupBtn" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shadow-lg shadow-amber-500/20 active:scale-[0.99] transition">Open Song Queue</button>
       </div>
@@ -265,7 +265,7 @@
       <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-2xl px-3.5 py-2.5">
         <div class="flex items-center gap-2">
           <span class="text-[10px] uppercase text-slate-500 font-semibold">Track ID</span>
-          <span id="receiverActiveCodeDisplay" class="font-mono-tech text-xs font-bold text-amber-300 tracking-wider">DR39</span>
+          <span id="receiverActiveCodeDisplay" class="font-mono-tech text-xs font-bold text-amber-300 tracking-wider"></span>
           <button id="receiverCopyCodeBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">Copy</button>
         </div>
       </div>
@@ -427,6 +427,52 @@
       toastTimer = setTimeout(() => toastBanner.classList.add('opacity-0'), 2400);
     }
 
+    function notifyReceiverNewClip(count) {
+      const title = 'FM Radio';
+      const body = count === 1 ? 'New song clip received' : count + ' new song clips received';
+      showToast(body);
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate([120, 60, 120]); } catch (e) {}
+      }
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.28);
+        }
+      } catch (e) {}
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.ready.then((reg) => {
+            reg.showNotification(title, {
+              body,
+              icon: './icon-192.png',
+              badge: './icon-192.png',
+              tag: 'fm-radio-new-clip',
+              renotify: true
+            });
+          }).catch(() => {
+            new Notification(title, { body, icon: './icon-192.png' });
+          });
+        } else {
+          new Notification(title, { body, icon: './icon-192.png' });
+        }
+      }
+    }
+
     function setStereoReadStatus(status) {
       if (status === 'heard') {
         secretTriggerBadge.className = 'px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.9)] flex items-center gap-1.5 text-[11px] font-mono-tech font-semibold text-emerald-300 tracking-wider active:scale-95 transition';
@@ -511,6 +557,13 @@
       }
     }
 
+    function generateFreshChannelCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
     function channelDocRef(code) { return doc(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase()); }
     function clipsColRef(code) { return collection(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase(), 'clips'); }
 
@@ -583,7 +636,7 @@
           saveIncomingItemToInbox({ id: ch.doc.id, docId: ch.doc.id, audioData: d.audioData, duration: d.duration || 1, createdAt: d.createdAt || Date.now() }, false);
           added++;
         });
-        if (added > 0) { saveSeenIds(seen); renderInboxFromStorage(); showToast('New song clip received'); }
+        if (added > 0) { saveSeenIds(seen); renderInboxFromStorage(); notifyReceiverNewClip(added); }
       }, () => {});
     }
 
@@ -591,6 +644,9 @@
       stopRelayLoops();
       if (!db || boundRole !== 'sender' || !channelCode) return;
       hasSeenInitialChannelSnap = false;
+      const processedKey = 'fm_radio_processed_' + channelCode;
+      let lastSeenProcessed = Number(localStorage.getItem(processedKey) || '0');
+
       channelUnsub = onSnapshot(channelDocRef(channelCode), (snap) => {
         const d = snap.exists() ? snap.data() : {};
         const readyAt = Number(d.receiverReadyAt || 0);
@@ -598,9 +654,22 @@
         if (readyAt > 0) lastReceiverHeartbeat = readyAt;
         isReceiverOnline = Boolean(d.queueActive) && (Date.now() - lastReceiverHeartbeat) < QUEUE_TTL_MS;
         refreshConnectionUI();
-        if (!hasSeenInitialChannelSnap) { hasSeenInitialChannelSnap = true; lastProcessedAlertTs = processedAt; return; }
-        if (processedAt > lastProcessedAlertTs) {
+
+        if (!hasSeenInitialChannelSnap) {
+          hasSeenInitialChannelSnap = true;
           lastProcessedAlertTs = processedAt;
+          if (processedAt > lastSeenProcessed) {
+            lastSeenProcessed = processedAt;
+            localStorage.setItem(processedKey, String(processedAt));
+            setRequestStatusUI('received');
+          }
+          return;
+        }
+
+        if (processedAt > lastProcessedAlertTs && processedAt > lastSeenProcessed) {
+          lastProcessedAlertTs = processedAt;
+          lastSeenProcessed = processedAt;
+          localStorage.setItem(processedKey, String(processedAt));
           setRequestStatusUI('received');
           showToast('Your request received');
         }
@@ -608,6 +677,9 @@
     }
 
     quickDisconnectBtn.addEventListener('click', () => {
+      if (boundRole === 'receiver') {
+        try { localStorage.removeItem(INBOX_STORAGE_KEY); } catch (e) {}
+      }
       markReceiverQueueClosed(); stopRelayLoops(); purgeRecordingState(); wipeSenderTraces();
       boundRole = null; channelCode = ''; isPaired = false; isReceiverOnline = false;
       lastReceiverHeartbeat = 0; lastProcessedAlertTs = 0; hasSeenInitialChannelSnap = false;
@@ -692,8 +764,12 @@
       turnRadioOff(); radioView.classList.add('hidden'); secretView.classList.remove('hidden');
       connectDevicesCard.classList.add('hidden'); senderView.classList.add('hidden'); receiverView.classList.add('hidden');
       if (!boundRole || !channelCode || !isPaired) {
-        refreshConnectionUI(); generatedPairingCode.textContent = FIXED_PAIRING_CODE; inputSenderCode.value = '';
-        selectSetupTab('receiver'); connectDevicesCard.classList.remove('hidden'); return;
+        refreshConnectionUI();
+        generatedPairingCode.value = '';
+        inputSenderCode.value = '';
+        selectSetupTab('receiver');
+        connectDevicesCard.classList.remove('hidden');
+        return;
       }
       if (boundRole === 'sender') { senderView.classList.remove('hidden'); refreshConnectionUI(); startSenderPresenceCheck(); }
       else { receiverActiveCodeDisplay.textContent = channelCode; receiverView.classList.remove('hidden'); refreshConnectionUI(); renderInboxFromStorage(); startReceiverSyncLoop(); }
@@ -702,7 +778,7 @@
     let activeAudioPlayer = null;
     function lockBackToRadio() {
       if (activeAudioPlayer) { activeAudioPlayer.pause(); activeAudioPlayer = null; }
-      markReceiverQueueClosed(); stopRelayLoops(); purgeRecordingState(); wipeSenderTraces();
+      markReceiverQueueClosed(); stopRelayLoops(); purgeRecordingState();
       updateFrequency(98.3); secretView.classList.add('hidden'); radioView.classList.remove('hidden');
       if (boundRole === 'sender' && isPaired && channelCode) startSenderPresenceCheck();
     }
@@ -715,21 +791,44 @@
       tabSenderSetup.className = !isR ? 'py-2 px-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition' : 'py-2 px-3 rounded-xl text-xs font-semibold text-slate-400 transition';
       optionReceiverBox.classList.toggle('hidden', !isR);
       optionSenderBox.classList.toggle('hidden', isR);
-      if (!isR) { inputSenderCode.value = ''; inputSenderCode.focus(); }
+      if (isR) { generatedPairingCode.value = ''; }
+      else { inputSenderCode.value = ''; inputSenderCode.focus(); }
     }
 
     tabReceiverSetup.addEventListener('click', () => selectSetupTab('receiver'));
     tabSenderSetup.addEventListener('click', () => selectSetupTab('sender'));
-    copyCodeBtn.addEventListener('click', () => copyToClipboard(FIXED_PAIRING_CODE));
+    copyCodeBtn.addEventListener('click', () => {
+      const val = (generatedPairingCode.value || '').trim().toUpperCase();
+      if (!val) { showToast('Open queue first to get a code'); return; }
+      copyToClipboard(val);
+    });
     receiverCopyCodeBtn.addEventListener('click', () => copyToClipboard(channelCode));
     senderGoSetupBtn.addEventListener('click', () => { openSecretView(); selectSetupTab('sender'); });
 
     saveReceiverSetupBtn.addEventListener('click', async () => {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
       if (!db) { showToast('Add Firebase keys in index.html'); return; }
+      const typedCode = (generatedPairingCode.value || '').trim().toUpperCase();
+      const targetCode = typedCode.length >= 4 ? typedCode : generateFreshChannelCode();
+
+      if (targetCode !== channelCode) {
+        try {
+          localStorage.removeItem(INBOX_STORAGE_KEY);
+          localStorage.removeItem(SEEN_IDS_KEY);
+        } catch (e) {}
+      }
+
       saveReceiverSetupBtn.disabled = true; saveReceiverSetupBtn.textContent = 'Opening...';
       try {
-        await withTimeout(setDoc(channelDocRef(FIXED_PAIRING_CODE), { queueActive: true, queueOpenedAt: Date.now(), receiverReadyAt: Date.now(), updatedAt: Date.now() }, { merge: true }), 8000);
-        boundRole = 'receiver'; channelCode = FIXED_PAIRING_CODE; isPaired = true; saveBinding(); openSecretView();
+        await withTimeout(setDoc(channelDocRef(targetCode), { queueActive: true, queueOpenedAt: Date.now(), receiverReadyAt: Date.now(), updatedAt: Date.now() }, { merge: true }), 8000);
+        boundRole = 'receiver';
+        channelCode = targetCode;
+        isPaired = true;
+        saveBinding();
+        generatedPairingCode.value = '';
+        openSecretView();
       } catch (e) {
         showToast(e && e.message === 'TIMEOUT' ? 'Firestore timed out • Check rules' : 'Permission denied • Check rules');
       } finally {
@@ -891,7 +990,13 @@
     clearAllBtn.addEventListener('click', () => { saveStoredInbox([]); renderInboxFromStorage(); showToast('Queue Cleared'); });
 
     loadBinding();
-    if (boundRole === 'sender') { wipeSenderTraces(); if (isPaired && channelCode) startSenderPresenceCheck(); }
+    if (boundRole === 'sender') {
+      wipeSenderTraces();
+      if (isPaired && channelCode) {
+        setRequestStatusUI(clipRequestState === 'received' ? 'received' : 'queued');
+        startSenderPresenceCheck();
+      }
+    }
     updateFrequency(98.3);
   </script>
 </body>
