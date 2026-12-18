@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fm-radio-v17';
+const CACHE_NAME = 'fm-radio-v18';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Bypass service worker for external streams and ntfy.sh relay
+  // Bypass service worker for external streams and Firestore/Firebase calls
   if (url.origin !== self.location.origin) return;
 
   // Network-first for HTML so updates load immediately when online
