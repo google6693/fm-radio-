@@ -425,29 +425,54 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC (FIXED CODE DR39 + STEREO HEARD/UNREAD GLOW)        -->
+  <!-- APPLICATION LOGIC (FIREBASE FIRESTORE RELAY + FIXED CODE DR39)        -->
   <!-- ===================================================================== -->
-  <script>
-    // --- 1. STORAGE & CLOUD CHANNEL CONSTANTS ---
-    const DEVICE_BINDING_KEY = 'fm_radio_async_binding_v4';
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      collection,
+      addDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      limit
+    } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: 'YOUR_API_KEY',
+      authDomain: 'YOUR_PROJECT.firebaseapp.com',
+      projectId: 'YOUR_PROJECT_ID',
+      storageBucket: 'YOUR_PROJECT.appspot.com',
+      messagingSenderId: 'YOUR_SENDER_ID',
+      appId: 'YOUR_APP_ID'
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // --- 1. STORAGE & CHANNEL CONSTANTS ---
+    const DEVICE_BINDING_KEY = 'fm_radio_firestore_binding_v1';
     const FAVORITES_KEY = 'fm_radio_favorites_v1';
-    const INBOX_STORAGE_KEY = 'fm_radio_async_inbox_v4';
-    const SEEN_IDS_KEY = 'fm_radio_async_seen_v4';
+    const INBOX_STORAGE_KEY = 'fm_radio_firestore_inbox_v1';
+    const SEEN_IDS_KEY = 'fm_radio_firestore_seen_v1';
     const UNLOCK_FREQ = 107.7;
-    const RELAY_BASE = 'https://ntfy.sh';
     const FIXED_PAIRING_CODE = 'DR39';
 
     let boundRole = null;       // null | 'receiver' | 'sender'
     let channelCode = '';       // permanently 'DR39'
-    let channelTopic = '';      // SHA-256 derived topic
-    let isPaired = false;       // True once paired; stays true until Disconnect
+    let isPaired = false;
     let isReceiverOnline = false;
-    let draftPairingCode = FIXED_PAIRING_CODE;
 
-    let pollTimerId = null;
     let heartbeatTimerId = null;
+    let channelUnsub = null;
+    let clipsUnsub = null;
     let lastReceiverHeartbeat = 0;
-    let lastProcessedAlertTs = 0; // In-memory only (zero trace on sender)
+    let lastProcessedAlertTs = 0;
+    let hasSeenInitialChannelSnap = false;
     let clipRequestState = 'idle'; // 'idle' | 'queued' | 'received'
 
     // --- 2. RADIO STATE ---
@@ -512,7 +537,6 @@
     const tabSenderSetup = document.getElementById('tabSenderSetup');
     const optionReceiverBox = document.getElementById('optionReceiverBox');
     const optionSenderBox = document.getElementById('optionSenderBox');
-    const regenCodeBtn = document.getElementById('regenCodeBtn');
     const generatedPairingCode = document.getElementById('generatedPairingCode');
     const copyCodeBtn = document.getElementById('copyCodeBtn');
     const saveReceiverSetupBtn = document.getElementById('saveReceiverSetupBtn');
@@ -534,7 +558,6 @@
     const receiverView = document.getElementById('receiverView');
     const receiverActiveCodeDisplay = document.getElementById('receiverActiveCodeDisplay');
     const receiverCopyCodeBtn = document.getElementById('receiverCopyCodeBtn');
-    const receiverNewCodeBtn = document.getElementById('receiverNewCodeBtn');
     const receiverSubtext = document.getElementById('receiverSubtext');
     const messagesList = document.getElementById('messagesList');
     const clearAllBtn = document.getElementById('clearAllBtn');
@@ -591,7 +614,6 @@
     function notifyReceiverNewClip(count) {
       const title = 'FM Radio';
       const body = count === 1 ? 'New song clip received' : count + ' new song clips received';
-
       showToast(body);
 
       if (navigator.vibrate) {
@@ -658,26 +680,14 @@
       document.body.removeChild(temp);
     }
 
-    async function deriveTopicFromCode(code) {
-      const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (window.crypto && window.crypto.subtle) {
-        const buf = new TextEncoder().encode('fm_private_relay_v4_' + clean);
-        const digest = await crypto.subtle.digest('SHA-256', buf);
-        const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-        return 'fmr_' + hex.slice(0, 28);
-      }
-      return 'fmr_topic_' + clean.toLowerCase();
-    }
-
     function loadBinding() {
       try {
         const raw = localStorage.getItem(DEVICE_BINDING_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
-        if (data && (data.role === 'receiver' || data.role === 'sender') && data.code && data.topic) {
+        if (data && (data.role === 'receiver' || data.role === 'sender') && data.code) {
           boundRole = data.role;
           channelCode = data.code;
-          channelTopic = data.topic;
           isPaired = Boolean(data.paired);
         }
       } catch (e) {}
@@ -685,14 +695,13 @@
 
     function saveBinding() {
       try {
-        if (!boundRole || !channelCode || !channelTopic) {
+        if (!boundRole || !channelCode) {
           localStorage.removeItem(DEVICE_BINDING_KEY);
           return;
         }
         localStorage.setItem(DEVICE_BINDING_KEY, JSON.stringify({
           role: boundRole,
           code: channelCode,
-          topic: channelTopic,
           paired: isPaired
         }));
       } catch (e) {}
@@ -702,7 +711,37 @@
       try { sessionStorage.clear(); } catch (e) {}
     }
 
-    // --- 5. STATUS INDICATOR & PERSISTENT OFFLINE/ONLINE ACCESS ---
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // --- 5. FIRESTORE RELAY ENGINE ---
+    function channelDocRef(code) {
+      return doc(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase());
+    }
+
+    function clipsColRef(code) {
+      return collection(db, 'fm_channels', (code || FIXED_PAIRING_CODE).toUpperCase(), 'clips');
+    }
+
+    function stopRelayLoops() {
+      clearInterval(heartbeatTimerId);
+      heartbeatTimerId = null;
+      if (channelUnsub) {
+        channelUnsub();
+        channelUnsub = null;
+      }
+      if (clipsUnsub) {
+        clipsUnsub();
+        clipsUnsub = null;
+      }
+    }
+
     function refreshConnectionUI() {
       if (!boundRole || !isPaired) {
         connectionDot.className = 'w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)] shrink-0 transition-all duration-300';
@@ -749,209 +788,108 @@
       }
     }
 
-    // --- 6. CLOUD RELAY ENGINE (CORS-SAFE TEXT/PLAIN + BINARY UPLOAD) ---
-    async function publishRelayEvent(topic, payloadObj) {
-      const response = await fetch(RELAY_BASE + '/' + encodeURIComponent(topic), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain'
-        },
-        body: JSON.stringify(payloadObj)
+    async function sendClipToFirestore(code, blob, durationSec) {
+      const audioData = await blobToDataUrl(blob);
+      if (audioData.length > 950000) {
+        throw new Error('Clip too large');
+      }
+      await addDoc(clipsColRef(code), {
+        audioData,
+        mimeType: blob.type || 'audio/webm',
+        duration: durationSec,
+        createdAt: Date.now(),
+        heard: false
       });
-      if (!response.ok) {
-        throw new Error('Relay HTTP ' + response.status);
-      }
-    }
-
-    async function uploadBinaryAudioClip(topic, blob, durationSec, createdAtMs) {
-      const ext = (blob.type && blob.type.includes('mp4')) ? 'm4a' : (blob.type && blob.type.includes('ogg')) ? 'ogg' : 'webm';
-      const safeFilename = 'song_' + durationSec + 's_' + createdAtMs + '.' + ext;
-      try {
-        const response = await fetch(RELAY_BASE + '/' + encodeURIComponent(topic), {
-          method: 'PUT',
-          headers: {
-            'Filename': safeFilename,
-            'Title': 'Song Clip (' + durationSec + 's)'
-          },
-          body: blob
-        });
-        if (!response.ok) {
-          throw new Error('Upload HTTP ' + response.status);
-        }
-      } catch (putErr) {
-        const audioData = await blobToDataUrl(blob);
-        await publishRelayEvent(topic, {
-          type: 'VOICE_CLIP',
-          clipId: 'clip_' + createdAtMs + '_' + Math.random().toString(36).slice(2, 7),
-          audioData,
-          mimeType: blob.type || 'audio/webm',
-          duration: durationSec,
-          createdAt: createdAtMs
-        });
-      }
-    }
-
-    async function fetchRelayRawLines(topic, sinceParam = 'all') {
-      const url = RELAY_BASE + '/' + encodeURIComponent(topic) + '/json?poll=1&since=' + encodeURIComponent(sinceParam);
-      const response = await fetch(url, { cache: 'no-store' });
-      if (!response.ok) return [];
-      const text = await response.text();
-      if (!text.trim()) return [];
-      const items = [];
-      const lines = text.trim().split('\n');
-      for (const line of lines) {
-        try {
-          const outer = JSON.parse(line);
-          if (outer && outer.event === 'message') {
-            items.push(outer);
-          }
-        } catch (e) {}
-      }
-      return items;
-    }
-
-    function blobToDataUrl(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    }
-
-    function stopRelayLoops() {
-      clearInterval(pollTimerId);
-      pollTimerId = null;
-      clearInterval(heartbeatTimerId);
-      heartbeatTimerId = null;
     }
 
     function startReceiverSyncLoop() {
       stopRelayLoops();
-      if (boundRole !== 'receiver' || !channelTopic) return;
+      if (boundRole !== 'receiver' || !channelCode) return;
 
       const sendHeartbeat = () => {
         if (boundRole === 'receiver' && !secretView.classList.contains('hidden')) {
-          publishRelayEvent(channelTopic, {
-            type: 'RECEIVER_READY',
-            ts: Date.now()
-          }).catch(() => {});
+          setDoc(channelDocRef(channelCode), {
+            receiverReadyAt: Date.now(),
+            updatedAt: Date.now()
+          }, { merge: true }).catch(() => {});
         }
       };
 
-      const pollInbox = async () => {
-        if (boundRole !== 'receiver' || !channelTopic) return;
-        try {
-          const outerEvents = await fetchRelayRawLines(channelTopic, 'all');
-          const seen = getSeenIds();
-          let addedCount = 0;
-
-          for (const outer of outerEvents) {
-            if (outer.attachment && outer.attachment.url && outer.id && !seen.has(outer.id)) {
-              seen.add(outer.id);
-              try {
-                const audioRes = await fetch(outer.attachment.url);
-                if (audioRes.ok) {
-                  const audioBlob = await audioRes.blob();
-                  const dataUrl = await blobToDataUrl(audioBlob);
-                  const durMatch = (outer.attachment.name || '').match(/song_(\d+)s_/);
-                  const durSec = durMatch ? parseInt(durMatch[1], 10) : 1;
-                  saveIncomingItemToInbox({
-                    id: outer.id,
-                    kind: 'audio',
-                    audioData: dataUrl,
-                    mimeType: audioBlob.type || 'audio/webm',
-                    duration: durSec || 1,
-                    createdAt: outer.time ? outer.time * 1000 : Date.now()
-                  }, false);
-                  addedCount++;
-                }
-              } catch (dlErr) {
-                seen.delete(outer.id);
-              }
-              continue;
-            }
-
-            if (outer.message) {
-              try {
-                const inner = JSON.parse(outer.message);
-                if (inner && inner.type === 'VOICE_CLIP' && inner.clipId && inner.audioData && !seen.has(inner.clipId)) {
-                  seen.add(inner.clipId);
-                  saveIncomingItemToInbox({
-                    id: inner.clipId,
-                    kind: 'audio',
-                    audioData: inner.audioData,
-                    mimeType: inner.mimeType || 'audio/webm',
-                    duration: inner.duration || 1,
-                    createdAt: inner.createdAt || Date.now()
-                  }, false);
-                  addedCount++;
-                }
-              } catch (parseErr) {}
-            }
-          }
-
-          if (addedCount > 0) {
-            saveSeenIds(seen);
-            renderInboxFromStorage();
-            notifyReceiverNewClip(addedCount);
-          }
-        } catch (e) {}
-      };
-
       sendHeartbeat();
-      pollInbox();
       heartbeatTimerId = setInterval(sendHeartbeat, 12000);
-      pollTimerId = setInterval(pollInbox, 2500);
+
+      const q = query(clipsColRef(channelCode), orderBy('createdAt', 'desc'), limit(25));
+      clipsUnsub = onSnapshot(q, (snap) => {
+        if (boundRole !== 'receiver') return;
+        const seen = getSeenIds();
+        let addedCount = 0;
+
+        snap.docChanges().forEach((change) => {
+          if (change.type !== 'added') return;
+          const docId = change.doc.id;
+          if (seen.has(docId)) return;
+          seen.add(docId);
+
+          const data = change.doc.data() || {};
+          if (!data.audioData) return;
+
+          saveIncomingItemToInbox({
+            id: docId,
+            docId,
+            kind: 'audio',
+            audioData: data.audioData,
+            mimeType: data.mimeType || 'audio/webm',
+            duration: data.duration || 1,
+            createdAt: data.createdAt || Date.now()
+          }, false);
+          addedCount++;
+        });
+
+        if (addedCount > 0) {
+          saveSeenIds(seen);
+          renderInboxFromStorage();
+          notifyReceiverNewClip(addedCount);
+        }
+      });
     }
 
     function startSenderPresenceCheck() {
       stopRelayLoops();
-      if (boundRole !== 'sender' || !channelTopic) return;
+      if (boundRole !== 'sender' || !channelCode) return;
 
-      const checkReceiverStatus = async () => {
-        if (boundRole !== 'sender' || !channelTopic) return;
-        try {
-          const outerEvents = await fetchRelayRawLines(channelTopic, '2m');
-          let latestTs = 0;
-          let latestProcessedTs = 0;
+      hasSeenInitialChannelSnap = false;
+      const ref = channelDocRef(channelCode);
 
-          for (const outer of outerEvents) {
-            if (!outer.message) continue;
-            try {
-              const inner = JSON.parse(outer.message);
-              if (inner && inner.type === 'RECEIVER_READY' && inner.ts > latestTs) {
-                latestTs = inner.ts;
-              }
-              if (inner && inner.type === 'CLIP_PROCESSED' && inner.ts > latestProcessedTs) {
-                latestProcessedTs = inner.ts;
-              }
-            } catch (e) {}
-          }
+      channelUnsub = onSnapshot(ref, (snap) => {
+        if (boundRole !== 'sender') return;
+        const data = snap.exists() ? snap.data() : {};
+        const readyAt = Number(data.receiverReadyAt || 0);
+        const processedAt = Number(data.processedAt || 0);
 
-          if (latestTs > 0) {
-            lastReceiverHeartbeat = latestTs;
-          }
-          isReceiverOnline = (Date.now() - lastReceiverHeartbeat) < 35000;
-          refreshConnectionUI();
+        if (readyAt > 0) {
+          lastReceiverHeartbeat = readyAt;
+        }
+        isReceiverOnline = (Date.now() - lastReceiverHeartbeat) < 35000;
+        refreshConnectionUI();
 
-          if (latestProcessedTs > lastProcessedAlertTs) {
-            const isFirstCheck = (lastProcessedAlertTs === 0);
-            lastProcessedAlertTs = latestProcessedTs;
-            if (!isFirstCheck) {
-              setRequestStatusUI('received');
-              showToast('Your request received');
-              setTimeout(() => {
-                senderStatusText.textContent = 'Hold to sing • Release to send';
-                senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
-              }, 2600);
+        if (!hasSeenInitialChannelSnap) {
+          hasSeenInitialChannelSnap = true;
+          lastProcessedAlertTs = processedAt;
+          return;
+        }
+
+        if (processedAt > lastProcessedAlertTs) {
+          lastProcessedAlertTs = processedAt;
+          setRequestStatusUI('received');
+          showToast('Your request received');
+          setTimeout(() => {
+            if (senderStatusText && clipRequestState !== 'received') {
+              senderStatusText.textContent = 'Hold to sing • Release to send';
+              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
             }
-          }
-        } catch (e) {}
-      };
-
-      checkReceiverStatus();
-      pollTimerId = setInterval(checkReceiverStatus, 6000);
+          }, 2600);
+        }
+      });
     }
 
     quickDisconnectBtn.addEventListener('click', () => {
@@ -962,91 +900,27 @@
       }
       boundRole = null;
       channelCode = '';
-      channelTopic = '';
       isPaired = false;
       isReceiverOnline = false;
       lastReceiverHeartbeat = 0;
       lastProcessedAlertTs = 0;
+      hasSeenInitialChannelSnap = false;
       setRequestStatusUI('idle');
       saveBinding();
       openSecretView();
       showToast('Disconnected • Reconnect anytime with ' + FIXED_PAIRING_CODE);
     });
 
-    // --- 7. 24/7 LIVE FM STREAMS ---
+    // --- 6. 24/7 LIVE FM STREAMS ---
     const STATIONS = {
-      '91.1': {
-        name: 'RADIO CITY 91.1',
-        tagline: 'Eclectic Hits & Beats • 24/7 Live Stream',
-        rssi: '94%',
-        streams: [
-          'https://stream.radioparadise.com/mp3-128',
-          'https://stream.nightride.fm/chillsynth.mp3'
-        ]
-      },
-      '93.5': {
-        name: 'RED FM 93.5',
-        tagline: 'Upbeat Synth & Modern Hits • 24/7 Live',
-        rssi: '97%',
-        streams: [
-          'https://stream.nightride.fm/nightride.mp3',
-          'https://stream.radioparadise.com/rock-128'
-        ]
-      },
-      '94.3': {
-        name: 'RADIO ONE 94.3',
-        tagline: 'International Global Mix • 24/7 Live Stream',
-        rssi: '89%',
-        streams: [
-          'https://stream.radioparadise.com/world-etc-128',
-          'https://stream.radioparadise.com/mp3-128'
-        ]
-      },
-      '98.3': {
-        name: 'RADIO MIRCHI 98.3',
-        tagline: 'Global & Desi Fusion • 24/7 Live Stream',
-        rssi: '98%',
-        streams: [
-          'https://stream.radioparadise.com/world-etc-128',
-          'https://stream.nightride.fm/chillsynth.mp3'
-        ]
-      },
-      '101.9': {
-        name: 'AIR RAINBOW 101.9',
-        tagline: 'Mellow Melodies & Vocals • 24/7 Live',
-        rssi: '92%',
-        streams: [
-          'https://stream.radioparadise.com/mellow-128',
-          'https://stream.nightride.fm/chillsynth.mp3'
-        ]
-      },
-      '102.8': {
-        name: 'AIR VIVIDH BHARATI',
-        tagline: 'Chill Classics & Acoustic • 24/7 Live',
-        rssi: '88%',
-        streams: [
-          'https://stream.nightride.fm/chillsynth.mp3',
-          'https://stream.radioparadise.com/mellow-128'
-        ]
-      },
-      '104.0': {
-        name: 'FEVER 104 FM',
-        tagline: 'Upbeat Rock & Energy • 24/7 Live Stream',
-        rssi: '95%',
-        streams: [
-          'https://stream.radioparadise.com/rock-128',
-          'https://stream.nightride.fm/nightride.mp3'
-        ]
-      },
-      '106.4': {
-        name: 'MAGIC FM 106.4',
-        tagline: 'Night Drive & Retro Classics • 24/7 Live',
-        rssi: '91%',
-        streams: [
-          'https://stream.nightride.fm/horrorsynth.mp3',
-          'https://stream.radioparadise.com/mellow-128'
-        ]
-      }
+      '91.1': { name: 'RADIO CITY 91.1', tagline: 'Eclectic Hits & Beats • 24/7 Live Stream', rssi: '94%', streams: ['https://stream.radioparadise.com/mp3-128', 'https://stream.nightride.fm/chillsynth.mp3'] },
+      '93.5': { name: 'RED FM 93.5', tagline: 'Upbeat Synth & Modern Hits • 24/7 Live', rssi: '97%', streams: ['https://stream.nightride.fm/nightride.mp3', 'https://stream.radioparadise.com/rock-128'] },
+      '94.3': { name: 'RADIO ONE 94.3', tagline: 'International Global Mix • 24/7 Live Stream', rssi: '89%', streams: ['https://stream.radioparadise.com/world-etc-128', 'https://stream.radioparadise.com/mp3-128'] },
+      '98.3': { name: 'RADIO MIRCHI 98.3', tagline: 'Global & Desi Fusion • 24/7 Live Stream', rssi: '98%', streams: ['https://stream.radioparadise.com/world-etc-128', 'https://stream.nightride.fm/chillsynth.mp3'] },
+      '101.9': { name: 'AIR RAINBOW 101.9', tagline: 'Mellow Melodies & Vocals • 24/7 Live', rssi: '92%', streams: ['https://stream.radioparadise.com/mellow-128', 'https://stream.nightride.fm/chillsynth.mp3'] },
+      '102.8': { name: 'AIR VIVIDH BHARATI', tagline: 'Chill Classics & Acoustic • 24/7 Live', rssi: '88%', streams: ['https://stream.nightride.fm/chillsynth.mp3', 'https://stream.radioparadise.com/mellow-128'] },
+      '104.0': { name: 'FEVER 104 FM', tagline: 'Upbeat Rock & Energy • 24/7 Live Stream', rssi: '95%', streams: ['https://stream.radioparadise.com/rock-128', 'https://stream.nightride.fm/nightride.mp3'] },
+      '106.4': { name: 'MAGIC FM 106.4', tagline: 'Night Drive & Retro Classics • 24/7 Live', rssi: '91%', streams: ['https://stream.nightride.fm/horrorsynth.mp3', 'https://stream.radioparadise.com/mellow-128'] }
     };
     const STATION_FREQS = Object.keys(STATIONS).map(Number).sort((a, b) => a - b);
 
@@ -1059,9 +933,7 @@
         const bufferSize = audioCtx.sampleRate * 2;
         const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
         const output = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          output[i] = Math.random() * 2 - 1;
-        }
+        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
 
         staticNode = audioCtx.createBufferSource();
         staticNode.buffer = noiseBuffer;
@@ -1142,7 +1014,6 @@
 
     function syncRadioAudio() {
       streamAudio.muted = isMuted;
-
       if (!isRadioOn) {
         try {
           streamAudio.pause();
@@ -1195,9 +1066,7 @@
     function turnRadioOn() {
       isRadioOn = true;
       const formatted = currentFreq.toFixed(1);
-      if (STATIONS[formatted]) {
-        playStationUrl(formatted, 0);
-      }
+      if (STATIONS[formatted]) playStationUrl(formatted, 0);
       syncRadioAudio();
     }
 
@@ -1276,9 +1145,7 @@
       });
 
       renderStationDirectory();
-      if (isRadioOn) {
-        syncRadioAudio();
-      }
+      if (isRadioOn) syncRadioAudio();
     }
 
     function seekStation(direction) {
@@ -1352,7 +1219,7 @@
       }
     });
 
-    // --- 8. VIEW ROUTING & AUTO-LOCK ---
+    // --- 7. VIEW ROUTING & AUTO-LOCK ---
     function hideAllSecretSubPanels() {
       connectDevicesCard.classList.add('hidden');
       senderView.classList.add('hidden');
@@ -1367,7 +1234,6 @@
 
       if (!boundRole || !channelCode || !isPaired) {
         refreshConnectionUI();
-        draftPairingCode = FIXED_PAIRING_CODE;
         generatedPairingCode.textContent = FIXED_PAIRING_CODE;
         inputSenderCode.value = '';
         selectSetupTab('receiver');
@@ -1408,7 +1274,7 @@
       secretView.classList.add('hidden');
       radioView.classList.remove('hidden');
 
-      if (boundRole === 'sender' && isPaired && channelTopic) {
+      if (boundRole === 'sender' && isPaired && channelCode) {
         startSenderPresenceCheck();
       }
     }
@@ -1420,7 +1286,7 @@
       }
     });
 
-    // --- 9. FIXED DR39 SONG REQUEST SETUP ---
+    // --- 8. FIXED DR39 SONG REQUEST SETUP ---
     function selectSetupTab(tab) {
       if (tab === 'receiver') {
         tabReceiverSetup.className = 'py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-xs font-semibold text-amber-300 transition';
@@ -1439,7 +1305,6 @@
 
     tabReceiverSetup.addEventListener('click', () => selectSetupTab('receiver'));
     tabSenderSetup.addEventListener('click', () => selectSetupTab('sender'));
-
     copyCodeBtn.addEventListener('click', () => copyToClipboard(FIXED_PAIRING_CODE));
     receiverCopyCodeBtn.addEventListener('click', () => copyToClipboard(channelCode));
 
@@ -1450,16 +1315,12 @@
       saveReceiverSetupBtn.disabled = true;
       saveReceiverSetupBtn.textContent = 'Opening...';
       try {
-        const topic = await deriveTopicFromCode(FIXED_PAIRING_CODE);
-        try {
-          await publishRelayEvent(topic, { type: 'RECEIVER_READY', ts: Date.now() });
-        } catch (netErr) {
-          console.error('Initial heartbeat failed:', netErr);
-          showToast('Opened (sync error: ' + (netErr.message || 'blocked') + ')');
-        }
+        await setDoc(channelDocRef(FIXED_PAIRING_CODE), {
+          receiverReadyAt: Date.now(),
+          updatedAt: Date.now()
+        }, { merge: true });
         boundRole = 'receiver';
         channelCode = FIXED_PAIRING_CODE;
-        channelTopic = topic;
         isPaired = true;
         saveBinding();
         openSecretView();
@@ -1484,10 +1345,8 @@
       connectSenderDeviceBtn.disabled = true;
       connectSenderDeviceBtn.textContent = 'Linking...';
       try {
-        const topic = await deriveTopicFromCode(code);
         boundRole = 'sender';
         channelCode = code;
-        channelTopic = topic;
         isPaired = true;
         saveBinding();
         wipeSenderTraces();
@@ -1513,7 +1372,7 @@
       selectSetupTab('sender');
     });
 
-    // --- 10. HOLD TO SING -> BINARY ATTACHMENT UPLOAD ON RELEASE ---
+    // --- 9. HOLD TO SING -> FIRESTORE UPLOAD ON RELEASE ---
     let mediaRecorder = null;
     let recordingStream = null;
     let audioChunks = [];
@@ -1539,28 +1398,17 @@
 
     async function startSpeaking(e) {
       if (e) e.preventDefault();
-      if (isRecording || boundRole !== 'sender' || !isPaired || !channelTopic) return;
+      if (isRecording || boundRole !== 'sender' || !isPaired || !channelCode) return;
 
       try {
         recordingStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: 1,
-            sampleRate: 48000,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
+          audio: { channelCount: 1, sampleRate: 48000, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
         });
         audioChunks = [];
         recordStartMs = Date.now();
         isRecording = true;
 
-        const mimeTypes = [
-          'audio/webm;codecs=opus',
-          'audio/ogg;codecs=opus',
-          'audio/mp4',
-          'audio/webm'
-        ];
+        const mimeTypes = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'];
         const supportedMime = mimeTypes.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) || '';
 
         mediaRecorder = supportedMime
@@ -1578,7 +1426,7 @@
           let blob = new Blob(audioChunks, { type: finalMime });
           purgeRecordingState();
 
-          if (durationMs < 600 || blob.size < 400 || !isPaired || !channelTopic) {
+          if (durationMs < 600 || blob.size < 400 || !isPaired || !channelCode) {
             blob = null;
             wipeSenderTraces();
             senderStatusText.textContent = 'Hold longer to sing';
@@ -1590,7 +1438,7 @@
           senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-amber-400 uppercase';
 
           try {
-            await uploadBinaryAudioClip(channelTopic, blob, duration, Date.now());
+            await sendClipToFirestore(channelCode, blob, duration);
             blob = null;
             wipeSenderTraces();
             setRequestStatusUI('queued');
@@ -1598,13 +1446,21 @@
           } catch (err) {
             blob = null;
             wipeSenderTraces();
-            senderStatusText.textContent = 'Delivery failed • Check network';
+            senderStatusText.textContent = err.message === 'Clip too large' ? 'Clip too long • Sing shorter' : 'Delivery failed • Check network';
             senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-rose-400 uppercase';
           }
 
           setTimeout(() => {
-            senderStatusText.textContent = 'Hold to sing • Release to send';
-            senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
+            if (clipRequestState === 'queued') {
+              senderStatusText.textContent = 'On queue';
+              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-amber-300 uppercase';
+            } else if (clipRequestState === 'received') {
+              senderStatusText.textContent = 'Your request received';
+              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-emerald-400 uppercase';
+            } else {
+              senderStatusText.textContent = 'Hold to sing • Release to send';
+              senderStatusText.className = 'text-xs font-mono-tech tracking-wider text-slate-400 uppercase';
+            }
           }, 2200);
         };
 
@@ -1635,7 +1491,7 @@
     window.addEventListener('pointercancel', stopSpeaking);
     window.addEventListener('touchend', stopSpeaking);
 
-    // --- 11. SONG QUEUE RENDERING ---
+    // --- 10. SONG QUEUE RENDERING ---
     function getSeenIds() {
       try {
         const arr = JSON.parse(localStorage.getItem(SEEN_IDS_KEY) || '[]');
@@ -1647,8 +1503,7 @@
 
     function saveSeenIds(setObj) {
       try {
-        const trimmed = [...setObj].slice(-200);
-        localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(trimmed));
+        localStorage.setItem(SEEN_IDS_KEY, JSON.stringify([...setObj].slice(-200)));
       } catch (e) {}
     }
 
@@ -1686,7 +1541,6 @@
 
       messagesList.innerHTML = '';
       items.forEach(item => {
-        if (item.kind === 'text') return;
         const card = document.createElement('div');
         card.className = 'p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3';
 
@@ -1724,9 +1578,7 @@
             return;
           }
 
-          if (activeAudioPlayer && activeAudioPlayer !== itemAudio) {
-            activeAudioPlayer.pause();
-          }
+          if (activeAudioPlayer && activeAudioPlayer !== itemAudio) activeAudioPlayer.pause();
 
           if (!itemAudio) {
             objectUrl = dataUrlToBlobUrl(item.audioData);
@@ -1737,14 +1589,16 @@
                 progressFill.style.width = ((itemAudio.currentTime / itemAudio.duration) * 100) + '%';
               }
             });
-            itemAudio.addEventListener('ended', () => {
+            itemAudio.addEventListener('ended', async () => {
               progressFill.style.width = '0%';
               playBtn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
-              if (channelTopic) {
-                publishRelayEvent(channelTopic, {
-                  type: 'CLIP_PROCESSED',
-                  ts: Date.now()
-                }).catch(() => {});
+              if (channelCode) {
+                try {
+                  if (item.docId) {
+                    await updateDoc(doc(db, 'fm_channels', channelCode, 'clips', item.docId), { heard: true });
+                  }
+                  await setDoc(channelDocRef(channelCode), { processedAt: Date.now() }, { merge: true });
+                } catch (e) {}
               }
             });
           }
@@ -1763,11 +1617,8 @@
             itemAudio.pause();
             itemAudio = null;
           }
-          if (objectUrl && objectUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(objectUrl);
-          }
-          const updated = getStoredInbox().filter(m => m.id !== item.id);
-          saveStoredInbox(updated);
+          if (objectUrl && objectUrl.startsWith('blob:')) URL.revokeObjectURL(objectUrl);
+          saveStoredInbox(getStoredInbox().filter(m => m.id !== item.id));
           renderInboxFromStorage();
         });
 
@@ -1790,15 +1641,11 @@
         const parts = dataUrl.split(',');
         const mimeMatch = parts[0].match(/:(.*?);/);
         let mime = mimeMatch ? mimeMatch[1] : 'audio/webm';
-        if (!mime.startsWith('audio/')) {
-          mime = mime.includes('mp4') ? 'audio/mp4' : 'audio/webm';
-        }
+        if (!mime.startsWith('audio/')) mime = mime.includes('mp4') ? 'audio/mp4' : 'audio/webm';
         const binary = atob(parts[1]);
-        const len = binary.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
-        const blob = new Blob([bytes], { type: mime });
-        return URL.createObjectURL(blob);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: mime }));
       } catch (e) {
         return dataUrl;
       }
@@ -1806,15 +1653,14 @@
 
     function formatTime(ts) {
       if (!ts) return '';
-      const d = new Date(ts);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
-    // --- 12. BOOT ---
+    // --- 11. BOOT ---
     loadBinding();
     if (boundRole === 'sender') {
       wipeSenderTraces();
-      if (isPaired && channelTopic) startSenderPresenceCheck();
+      if (isPaired && channelCode) startSenderPresenceCheck();
     }
     updateFrequency(98.3);
   </script>
