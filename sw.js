@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fm-radio-v12';
+const CACHE_NAME = 'fm-radio-v13';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -28,9 +28,25 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Let external live radio streams and ntfy.sh relay bypass the service worker
+
+  // Bypass service worker for external streams and ntfy.sh relay
   if (url.origin !== self.location.origin) return;
 
+  // Network-first for HTML so updates load immediately when online
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname.endsWith('/')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return response;
+        })
+        .catch(() => caches.match(event.request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Cache-first for static icons and manifest
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
       return cachedResponse || fetch(event.request);
