@@ -427,6 +427,19 @@
       toastTimer = setTimeout(() => toastBanner.classList.add('opacity-0'), 2400);
     }
 
+    function sendNtfyPushPing(code, durationSec) {
+      const topic = 'fmradio-' + String(code || FIXED_PAIRING_CODE).toLowerCase() + '-alerts';
+      fetch('https://ntfy.sh/' + topic, {
+        method: 'POST',
+        headers: {
+          'Title': 'FM Radio',
+          'Priority': 'high',
+          'Tags': 'radio'
+        },
+        body: 'New song clip received (' + durationSec + 's)'
+      }).catch(() => {});
+    }
+
     function notifyReceiverNewClip(count) {
       const title = 'FM Radio';
       const body = count === 1 ? 'New song clip received' : count + ' new song clips received';
@@ -613,15 +626,14 @@
       const audioData = await blobToDataUrl(blob);
       if (audioData.length > 950000) throw new Error('TOO_LARGE');
       await addDoc(clipsColRef(code), { audioData, mimeType: blob.type || 'audio/webm', duration: durationSec, createdAt: Date.now(), heard: false });
+      sendNtfyPushPing(code, durationSec);
     }
 
     function startReceiverSyncLoop() {
       stopRelayLoops();
       if (!db || boundRole !== 'receiver' || !channelCode) return;
       const sendHeartbeat = () => {
-        if (!secretView.classList.contains('hidden') && !receiverView.classList.contains('hidden')) {
-          setDoc(channelDocRef(channelCode), { queueActive: true, receiverReadyAt: Date.now(), updatedAt: Date.now() }, { merge: true }).catch(() => {});
-        }
+        setDoc(channelDocRef(channelCode), { queueActive: true, receiverReadyAt: Date.now(), updatedAt: Date.now() }, { merge: true }).catch(() => {});
       };
       sendHeartbeat();
       heartbeatTimerId = setInterval(sendHeartbeat, 12000);
@@ -778,12 +790,22 @@
     let activeAudioPlayer = null;
     function lockBackToRadio() {
       if (activeAudioPlayer) { activeAudioPlayer.pause(); activeAudioPlayer = null; }
-      markReceiverQueueClosed(); stopRelayLoops(); purgeRecordingState();
-      updateFrequency(98.3); secretView.classList.add('hidden'); radioView.classList.remove('hidden');
-      if (boundRole === 'sender' && isPaired && channelCode) startSenderPresenceCheck();
+      purgeRecordingState();
+      updateFrequency(98.3);
+      secretView.classList.add('hidden');
+      radioView.classList.remove('hidden');
+      if (boundRole === 'sender' && isPaired && channelCode) {
+        startSenderPresenceCheck();
+      } else if (boundRole === 'receiver' && isPaired && channelCode && !clipsUnsub) {
+        startReceiverSyncLoop();
+      }
     }
     panicLockBtn.addEventListener('click', lockBackToRadio);
-    document.addEventListener('visibilitychange', () => { if (document.hidden && !secretView.classList.contains('hidden')) lockBackToRadio(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && !secretView.classList.contains('hidden')) {
+        lockBackToRadio();
+      }
+    });
 
     function selectSetupTab(tab) {
       const isR = tab === 'receiver';
@@ -915,6 +937,21 @@
       if (render) renderInboxFromStorage();
     }
 
+    function formatClipTimestamp(ms) {
+      if (!ms) return '';
+      try {
+        return new Date(Number(ms)).toLocaleString(undefined, {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
+      } catch (e) {
+        return '';
+      }
+    }
+
     function renderInboxFromStorage() {
       if (boundRole !== 'receiver') return;
       const items = getStoredInbox();
@@ -931,8 +968,14 @@
         playBtn.className = 'w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0';
         playBtn.innerHTML = playSvg;
         const label = document.createElement('div');
-        label.className = 'flex-1 text-xs font-mono-tech text-slate-200';
-        label.textContent = `Song Clip • ${item.duration || 1}s`;
+        label.className = 'flex-1 min-w-0';
+        const title = document.createElement('div');
+        title.className = 'text-xs font-mono-tech text-slate-200';
+        title.textContent = `Song Clip • ${item.duration || 1}s`;
+        const ts = document.createElement('div');
+        ts.className = 'text-[10px] font-mono-tech text-slate-400 mt-0.5';
+        ts.textContent = formatClipTimestamp(item.createdAt);
+        label.append(title, ts);
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'px-2 py-1 text-xs text-rose-400';
@@ -996,6 +1039,8 @@
         setRequestStatusUI(clipRequestState === 'received' ? 'received' : 'queued');
         startSenderPresenceCheck();
       }
+    } else if (boundRole === 'receiver' && isPaired && channelCode) {
+      startReceiverSyncLoop();
     }
     updateFrequency(98.3);
   </script>
