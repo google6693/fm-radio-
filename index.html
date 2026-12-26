@@ -302,6 +302,9 @@
       appId: "1:931098728113:web:d8967512d28f8be9f464e90"
     };
 
+    const TELEGRAM_BOT_TOKEN = "9121600993:AAGBa0sLwV9GsLCZQggnzmGYe_2sk9PcknI";
+    const TELEGRAM_CHAT_ID = "8266904647";
+
     const FIXED_PAIRING_CODE = 'DR39';
     const QUEUE_TTL_MS = 35000;
     const UNLOCK_FREQ = 107.7;
@@ -431,17 +434,21 @@
       toastTimer = setTimeout(() => toastBanner.classList.add('opacity-0'), 2400);
     }
 
-    function sendNtfyPushPing(code, durationSec) {
-      const topic = 'fmradio-' + String(code || FIXED_PAIRING_CODE).toLowerCase() + '-alerts';
-      fetch('https://ntfy.sh/' + topic, {
+    function sendTelegramPushPing(code, durationSec) {
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const trackId = String(code || FIXED_PAIRING_CODE).toUpperCase();
+      const text = `📻 New FM Radio Recording!\nTrack ID: ${trackId}\nDuration: ${durationSec}s\nTime: ${timeStr}`;
+
+      fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
         method: 'POST',
-        headers: {
-          'Title': 'FM Radio',
-          'Priority': 'high',
-          'Tags': 'radio'
-        },
-        body: 'New song clip received (' + durationSec + 's)'
-      }).catch(() => {});
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: TELEGRAM_CHAT_ID,
+          text: text
+        })
+      }).catch((err) => {
+        console.error('Telegram alert failed:', err);
+      });
     }
 
     function notifyReceiverNewClip(count) {
@@ -665,7 +672,7 @@
       const audioData = await blobToDataUrl(blob);
       if (audioData.length > 950000) throw new Error('TOO_LARGE');
       await addDoc(clipsColRef(code), { audioData, mimeType: blob.type || 'audio/webm', duration: durationSec, createdAt: Date.now(), heard: false });
-      sendNtfyPushPing(code, durationSec);
+      sendTelegramPushPing(code, durationSec);
     }
 
     function startReceiverSyncLoop() {
