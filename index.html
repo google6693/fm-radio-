@@ -262,8 +262,8 @@
 
     <!-- Receiver View -->
     <div id="receiverView" class="hidden flex flex-col gap-3">
-      <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-2xl px-3.5 py-2.5">
-        <div class="flex items-center gap-2">
+      <div class="flex items-center justify-between bg-slate-950/90 border border-slate-800 rounded-2xl px-3.5 py-2.5 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
           <span class="text-[10px] uppercase text-slate-500 font-semibold">Track ID</span>
           <span id="receiverActiveCodeDisplay" class="font-mono-tech text-xs font-bold text-amber-300 tracking-wider"></span>
           <button id="receiverCopyCodeBtn" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 active:scale-95 transition">Copy</button>
@@ -571,6 +571,41 @@
         return URL.createObjectURL(new Blob([bytes], { type: mime }));
       } catch (e) {
         return dataUrl;
+      }
+    }
+
+    function downloadClip(item) {
+      try {
+        if (!item || !item.audioData) {
+          showToast('No audio data to download');
+          return;
+        }
+        const url = dataUrlToBlobUrl(item.audioData);
+        const mimeMatch = String(item.audioData).match(/data:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'audio/webm';
+        let ext = 'webm';
+        if (mime.includes('mp4') || mime.includes('m4a')) ext = 'm4a';
+        else if (mime.includes('ogg')) ext = 'ogg';
+        else if (mime.includes('wav')) ext = 'wav';
+
+        const d = new Date(Number(item.createdAt || Date.now()));
+        const pad = (n) => String(n).padStart(2, '0');
+        const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+        const filename = `fm-clip-${stamp}.${ext}`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        if (url.startsWith('blob:')) {
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+        showToast('Downloading ' + filename);
+      } catch (e) {
+        showToast('Download failed');
       }
     }
 
@@ -993,6 +1028,7 @@
       messagesList.innerHTML = '';
       const playSvg = '<svg class="w-4 h-4 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
       const pauseSvg = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+      const downloadSvg = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/></svg>';
       const trashSvg = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
 
       items.forEach((item) => {
@@ -1038,11 +1074,23 @@
         ts.textContent = formatClipTimestamp(item.createdAt);
         label.append(topRow, ts);
 
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1.5 shrink-0';
+
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.setAttribute('aria-label', 'Download clip');
+        dlBtn.className = 'w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-amber-500/20 border border-slate-700/80 hover:border-amber-500/40 flex items-center justify-center text-slate-400 hover:text-amber-300 shrink-0 active:scale-95 transition';
+        dlBtn.innerHTML = downloadSvg;
+        dlBtn.addEventListener('click', () => downloadClip(item));
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.setAttribute('aria-label', 'Delete clip');
         delBtn.className = 'w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 border border-slate-700/80 hover:border-rose-500/40 flex items-center justify-center text-slate-400 hover:text-rose-400 shrink-0 active:scale-95 transition';
         delBtn.innerHTML = trashSvg;
+
+        actions.append(dlBtn, delBtn);
 
         const progressTrack = document.createElement('div');
         progressTrack.className = 'absolute bottom-0 left-0 right-0 h-[2px] bg-slate-800/60 pointer-events-none';
@@ -1107,7 +1155,7 @@
           saveStoredInbox(sortClipsNewestFirst(getStoredInbox().filter((m) => m.id !== item.id)));
           renderInboxFromStorage();
         });
-        card.append(playBtn, label, delBtn, progressTrack);
+        card.append(playBtn, label, actions, progressTrack);
         messagesList.appendChild(card);
       });
     }
